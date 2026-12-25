@@ -1,0 +1,27 @@
+\section{Étude complémentaire à la taille d'origine}\label{sec:controle}
+
+La seconde partie du notebook conserve la partition de l'étape~1. Les images sont redimensionnées avec leurs proportions d'origine et complétées par des bandes. Les masques prédits sont ramenés à la taille d'origine avant de calculer les métriques. Le seuil et la surface minimale sont choisis sur la validation. Le protocole mesure aussi le nombre de lésions manquées et la distance HD95 entre contours. Les deux protocoles donnent des scores à des résolutions d'évaluation différentes.
+
+Les trois configurations principales sont entraînées avec les graines 42, 43 et 44. Les comparaisons de résolution, de pertes et de pré-entraînement présentées ici portent sur la graine 42. Les intervalles appariés sont calculés par rééchantillonnage des groupes de quasi-doublons sur le test.
+
+\begin{table}[H]
+\centering
+\caption{Résultats de l'étude complémentaire après calibration. Le Dice porte sur les 67 images avec lésion et les fausses alarmes sur les 14 images normales.}
+\label{tab:controle}
+\begin{tabular}{lrrrr}
+\toprule
+Configuration & Graines & Dice & Fausses alarmes & Sensibilité image \\
+\midrule
+U-Net à capacité comparable & 3 & 0,704 & 50,0\,\% & 96,5\,\% \\
+U-Net++ de référence & 3 & 0,702 & 54,8\,\% & 97,5\,\% \\
+ARA-U-Net++ & 3 & 0,585 & 16,7\,\% & 88,6\,\% \\
+YOLO11n-seg, poids COCO & 1 & 0,700 & 0,0\,\% & 85,1\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Capacité, résolution et pré-entraînement.} À capacité comparable, l'écart U-Net++ moins U-Net est de $-0{,}002$ (IC à 95~\% $[-0{,}023\,;\,0{,}024]$). Les U-Net++ à 96 et 128 pixels atteignent respectivement 0,694 et 0,682 à la graine 42. Le passage à ResNet34 avec poids ImageNet change à la fois l'architecture de l'encodeur et son initialisation. Pour YOLO, le passage des poids aléatoires aux poids COCO donne un écart de Dice de $+0{,}076$ (IC à 95~\% $[0{,}016\,;\,0{,}146]$) à la graine 42.
+
+\paragraph{Ablation d'ARA-U-Net++.} La méthode combine une perte de Tversky adaptée à la surface, une pénalisation des pixels les plus suspects sur les images normales et une branche qui estime la présence d'une lésion. L'écart de Dice par rapport à U-Net++ est de $-0{,}118$ (IC à 95~\% $[-0{,}178\,;\,-0{,}065]$). Le Dice des petites lésions passe de 0,695 à 0,591. Les négatifs difficiles expliquent une grande partie de la baisse des fausses alarmes dans l'ablation. Un entraînement plus long augmente le Dice d'ARA de 0,568 à 0,635 à la graine 42. L'essai de la référence avec le même budget reste à faire.
+
+\paragraph{Périmètre.} La campagne CPU couvre les comparaisons principales. Les entraînements haute résolution, la campagne GPU complète et la validation externe restent ouverts. BUSI ne fournit pas d'identifiants permettant d'assurer la séparation par patiente. Les taux de fausses alarmes reposent sur 14 images normales de test.

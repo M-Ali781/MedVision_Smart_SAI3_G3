@@ -1,0 +1,83 @@
+% =====================================================================
+%  tables_microservices.tex — Structured tables for MedVision Smart Microservices
+%  All values verified from docker-compose.yml, SPRINT1/SPRINT2 docs, and E2E_REPORT_20261224.md.
+% =====================================================================
+
+\newcommand{\tabServices}{%
+\begin{tabular}{llcll}
+\toprule
+Service & Category & Port & Bounded Context & Owned Data / Store \\
+\midrule
+\texttt{exam-image-service} & Business (Spring Boot 3.5) & 8081 & Examination lifecycle & \texttt{exam\_db} + MinIO (\texttt{exam-images}, \texttt{reference-masks}) \\
+\texttt{segmentation-service} & Business (Spring Boot 3.5) & 8082 & Comparative segmentation & \texttt{segmentation\_db} + MinIO (\texttt{masks}) \\
+\texttt{mask-review-service} & Business (Spring Boot 3.5) & 8083 & Expert human review & \texttt{review\_db} + MinIO (\texttt{corrected-masks}) \\
+\texttt{ai-inference} & AI (Python FastAPI) & 8000 & TorchScript inference & Read-only \texttt{./models} (\texttt{unet}, \texttt{unetpp}) \\
+\texttt{api-gateway} & Infra (Spring Cloud Gateway) & 8080 & Routing, JWT, CORS & Stateless \\
+\texttt{discovery-service} & Infra (Eureka) & 8761 & Service registry & In-memory registry \\
+\texttt{config-service} & Infra (Spring Cloud Config) & 8888 & Centralised config & Git / native config repo \\
+\texttt{medvision-web} & Front-end (React + TS / Nginx) & 5173 & Clinical \& OHIF viewer & OIDC PKCE client \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabComms}{%
+\begin{tabular}{lllll}
+\toprule
+Source & Target & Protocol & Pattern & Purpose / Resilience \\
+\midrule
+\texttt{medvision-web} & \texttt{keycloak} & OIDC + PKCE & Auth code flow & JWT issuance (4 roles) \\
+\texttt{medvision-web} & \texttt{api-gateway} & HTTPS REST & Bearer JWT & Single external API entry point \\
+\texttt{api-gateway} & Business services & HTTP REST & TokenRelay + CORS & Route \texttt{/api/exams}, \texttt{/api/predictions}, \texttt{/api/reviews} \\
+\texttt{segmentation-service} & \texttt{exam-image-service} & OpenFeign & Sync internal & \texttt{GET /internal/exams/\{id\}/image-location} \\
+\texttt{mask-review-service} & \texttt{segmentation-service} & OpenFeign & Sync internal & Fetch results \& presigned mask URLs (5 min) \\
+\texttt{segmentation-service} & \texttt{ai-inference} & REST + \texttt{X-API-Key} & CircuitBreaker + Bulkhead & \texttt{POST /predict}; 10\,s TimeLimiter, 503 fallback \\
+\texttt{exam-image-service} & \texttt{RabbitMQ} & AMQP (Outbox) & Topic \texttt{medvision.events} & Publish \texttt{exam.imported} \\
+\texttt{segmentation-service} & \texttt{RabbitMQ} & AMQP (Outbox) & Topic + DLX & Publish \texttt{segmentation.requested/completed/failed} \\
+\texttt{mask-review-service} & \texttt{RabbitMQ} & AMQP (Outbox) & Topic + DLX & Publish \texttt{review.completed} \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabEtoE}{%
+\begin{tabular}{llcc}
+\toprule
+Check Category & Scope & Controls & Outcome \\
+\midrule
+Security \& RBAC & No token $\to 401$; operator on reviews $\to 403$; \texttt{/internal/**} blocked & 4/4 & Pass \\
+Exam Import \& Validation & BUSI batch ($202$), single upload ($201$), duplicate SHA-256 ($409$), MIME ($415$) & 6/6 & Pass \\
+Presigned URLs & Byte-for-byte parity across 6 BUSI images & 6/6 & Pass \\
+AI Inference Parity & Platform Dice vs.\ direct FastAPI Dice ($\max \Delta = 4.31\times 10^{-6}$ on 8 masks) & 6/6 & Pass \\
+Event-driven Review & 5/5 review tasks created; optimistic locking ($409$); claim/decide/audit & 13/13 & Pass \\
+Resilience (Circuit Breaker) & AI down $\to 6\times 503$ \texttt{ProblemDetail}, \texttt{FAILED} jobs, status restored, retry $\to 201$ & 6/6 & Pass \\
+\midrule
+\textbf{Total E2E Suite} & \textbf{Full 15-container Docker Compose stack} & \textbf{41/41} & \textbf{100\% Pass} \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabLatency}{%
+\begin{tabular}{llccc}
+\toprule
+Workload / Endpoint & Regime & p50 (ms) & p95 (ms) & Error Rate \\
+\midrule
+\texttt{ai-inference} (U-Net, $128\times 128$) & In-process CPU & 12.1 & -- & 0\% \\
+\texttt{ai-inference} (U-Net++, E2E $n=20$) & FastAPI TorchScript & 122 & 471 & 0\% \\
+Gateway single-model workflow & Single user E2E & 437 & 659 & 0\% \\
+Gateway \texttt{POST /api/predictions} (2 models) & E2E ($n=20$) & 2,715 & 4,607 & 0\% \\
+k6 Read workload (exams \& reviews) & Concurrent load & -- & 247 & 0\% \\
+k6 Segmentation workload & 10 concurrent users (1 CPU replica) & -- & 2,600 & 0\% \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabStack}{%
+\begin{tabular}{lll}
+\toprule
+Layer & Technology & Role in MedVision Smart \\
+\midrule
+Microservices & Java 21, Spring Boot 3.5, Spring Cloud & Business services, Gateway, Eureka, Config \\
+AI Inference & Python, FastAPI, PyTorch (TorchScript) & Deterministic U-Net \& U-Net++ inference (\texttt{preprocessing.json}) \\
+Front-end & React, TypeScript, Tabler, OHIF-inspired viewer & Exam upload, comparative mask overlay, brush correction \\
+Security & Keycloak 26.0 (\texttt{medvision} realm) & OIDC + PKCE, JWT validation, 4 RBAC roles \\
+Persistence & PostgreSQL 17 (4 DBs) \& MinIO (S3) & Database-per-service, outbox tables, presigned object URLs \\
+Messaging & RabbitMQ 3.13 + \texttt{medvision.dlx} & Topic exchange, transactional outbox, idempotent consumers \\
+Resilience & Resilience4j (CircuitBreaker, Bulkhead, TimeLimiter) & 10\,s AI timeout, 50\% failure threshold, 30\,s open state \\
+Observability & Prometheus, Grafana (8 panels), Zipkin, k6 & Metrics, distributed \texttt{traceId}, load \& chaos verification \\
+\bottomrule
+\end{tabular}}

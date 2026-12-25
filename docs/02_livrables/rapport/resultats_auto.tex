@@ -1,0 +1,243 @@
+% Fichier généré automatiquement par deep-learning/exporter_resultats.py — ne pas modifier à la main.
+% Source : standard_20261212_232144_067587
+\newcommand{\resProfil}{standard}
+\newcommand{\resTaille}{128}
+\newcommand{\resGraine}{42}
+\newcommand{\resNbImages}{780}
+\newcommand{\resNbGroupes}{589}
+\newcommand{\resEpoquesMax}{35}
+\newcommand{\resPatience}{8}
+\newcommand{\resTorch}{2.14.1}
+\newcommand{\resRetenu}{U-Net}
+\newcommand{\resMeilleurTest}{U-Net}
+\newcommand{\resNTrain}{613}
+\newcommand{\resNVal}{86}
+\newcommand{\resNTest}{81}
+\newcommand{\resNTestLesion}{67}
+\newcommand{\resNTestNormal}{14}
+\newcommand{\resDiceOtsu}{0{,}168}
+\newcommand{\resIoUOtsu}{0{,}102}
+\newcommand{\resRappelOtsu}{0{,}634}
+\newcommand{\resPrecisionOtsu}{0{,}108}
+\newcommand{\resMapCinqOtsu}{0{,}021}
+\newcommand{\resLatOtsu}{0{,}1}
+\newcommand{\resTrainOtsu}{0{,}0}
+\newcommand{\resFAOtsu}{100{,}0}
+\newcommand{\resParamsOtsu}{--}
+\newcommand{\resICBasOtsu}{0{,}126}
+\newcommand{\resICHautOtsu}{0{,}214}
+\newcommand{\resDiceValOtsu}{0{,}158}
+\newcommand{\resDiceRF}{0{,}473}
+\newcommand{\resIoURF}{0{,}353}
+\newcommand{\resRappelRF}{0{,}709}
+\newcommand{\resPrecisionRF}{0{,}468}
+\newcommand{\resMapCinqRF}{0{,}243}
+\newcommand{\resLatRF}{47{,}8}
+\newcommand{\resTrainRF}{10{,}9}
+\newcommand{\resFARF}{100{,}0}
+\newcommand{\resParamsRF}{--}
+\newcommand{\resICBasRF}{0{,}390}
+\newcommand{\resICHautRF}{0{,}554}
+\newcommand{\resDiceValRF}{0{,}420}
+\newcommand{\resDiceCNN}{0{,}527}
+\newcommand{\resIoUCNN}{0{,}389}
+\newcommand{\resRappelCNN}{0{,}678}
+\newcommand{\resPrecisionCNN}{0{,}550}
+\newcommand{\resMapCinqCNN}{0{,}402}
+\newcommand{\resLatCNN}{4{,}9}
+\newcommand{\resTrainCNN}{242{,}0}
+\newcommand{\resFACNN}{92{,}9}
+\newcommand{\resParamsCNN}{0{,}05}
+\newcommand{\resICBasCNN}{0{,}461}
+\newcommand{\resICHautCNN}{0{,}594}
+\newcommand{\resDiceValCNN}{0{,}481}
+\newcommand{\resDiceUnet}{0{,}695}
+\newcommand{\resIoUUnet}{0{,}603}
+\newcommand{\resRappelUnet}{0{,}736}
+\newcommand{\resPrecisionUnet}{0{,}744}
+\newcommand{\resMapCinqUnet}{0{,}758}
+\newcommand{\resLatUnet}{12{,}1}
+\newcommand{\resTrainUnet}{678{,}8}
+\newcommand{\resFAUnet}{71{,}4}
+\newcommand{\resParamsUnet}{0{,}48}
+\newcommand{\resICBasUnet}{0{,}598}
+\newcommand{\resICHautUnet}{0{,}785}
+\newcommand{\resDiceValUnet}{0{,}609}
+\newcommand{\resDiceUnetpp}{0{,}647}
+\newcommand{\resIoUUnetpp}{0{,}546}
+\newcommand{\resRappelUnetpp}{0{,}747}
+\newcommand{\resPrecisionUnetpp}{0{,}659}
+\newcommand{\resMapCinqUnetpp}{0{,}706}
+\newcommand{\resLatUnetpp}{21{,}1}
+\newcommand{\resTrainUnetpp}{747{,}8}
+\newcommand{\resFAUnetpp}{71{,}4}
+\newcommand{\resParamsUnetpp}{0{,}55}
+\newcommand{\resICBasUnetpp}{0{,}547}
+\newcommand{\resICHautUnetpp}{0{,}738}
+\newcommand{\resDiceValUnetpp}{0{,}598}
+\newcommand{\resDiceYolo}{0{,}617}
+\newcommand{\resIoUYolo}{0{,}516}
+\newcommand{\resRappelYolo}{0{,}810}
+\newcommand{\resPrecisionYolo}{0{,}555}
+\newcommand{\resMapCinqYolo}{0{,}777}
+\newcommand{\resLatYolo}{23{,}0}
+\newcommand{\resTrainYolo}{721{,}1}
+\newcommand{\resFAYolo}{28{,}6}
+\newcommand{\resParamsYolo}{2{,}84}
+\newcommand{\resICBasYolo}{0{,}522}
+\newcommand{\resICHautYolo}{0{,}708}
+\newcommand{\resDiceValYolo}{0{,}560}
+\newcommand{\resPOtsu}{<0{,}001}
+\newcommand{\resGagneOtsu}{88{,}1}
+\newcommand{\resPRF}{<0{,}001}
+\newcommand{\resGagneRF}{76{,}1}
+\newcommand{\resPCNN}{<0{,}001}
+\newcommand{\resGagneCNN}{71{,}6}
+\newcommand{\resPUnet}{<0{,}001}
+\newcommand{\resGagneUnet}{25{,}4}
+\newcommand{\resPYolo}{0{,}221}
+\newcommand{\resGagneYolo}{50{,}7}
+\newcommand{\resDiceBeninUnet}{0{,}712}
+\newcommand{\resDiceMalinUnet}{0{,}663}
+\newcommand{\resTaillePetitesUnet}{0{,}752}
+\newcommand{\resTailleMoyennesUnet}{0{,}622}
+\newcommand{\resTailleGrandesUnet}{0{,}709}
+\newcommand{\resManqueesUnet}{7}
+\newcommand{\resDiceBeninUnetpp}{0{,}658}
+\newcommand{\resDiceMalinUnetpp}{0{,}628}
+\newcommand{\resTaillePetitesUnetpp}{0{,}648}
+\newcommand{\resTailleMoyennesUnetpp}{0{,}560}
+\newcommand{\resTailleGrandesUnetpp}{0{,}730}
+\newcommand{\resManqueesUnetpp}{8}
+\newcommand{\tabComparaison}{%
+\begin{tabular}{lccccccc}\toprule
+Méthode & Dice & IC95\,\% & IoU & Préc. & Rappel & mAP@50 & mAP@50:95 \\ \midrule
+U-Net $\star$ & 0{,}695 & [0{,}598 ; 0{,}785] & 0{,}603 & 0{,}744 & 0{,}736 & 0{,}758 & 0{,}459 \\
+U-Net++ & 0{,}647 & [0{,}547 ; 0{,}738] & 0{,}546 & 0{,}659 & 0{,}747 & 0{,}706 & 0{,}374 \\
+YOLO-seg & 0{,}617 & [0{,}522 ; 0{,}708] & 0{,}516 & 0{,}555 & 0{,}810 & 0{,}777 & 0{,}474 \\
+CNN simple & 0{,}527 & [0{,}461 ; 0{,}594] & 0{,}389 & 0{,}550 & 0{,}678 & 0{,}402 & 0{,}152 \\
+Random Forest & 0{,}473 & [0{,}390 ; 0{,}554] & 0{,}353 & 0{,}468 & 0{,}709 & 0{,}243 & 0{,}070 \\
+Otsu & 0{,}168 & [0{,}126 ; 0{,}214] & 0{,}102 & 0{,}108 & 0{,}634 & 0{,}021 & 0{,}007 \\
+\bottomrule\end{tabular}}
+\newcommand{\tabCouts}{%
+\begin{tabular}{lccccc}\toprule
+Méthode & Réglage (s) & Entraîn. (s) & Inférence (ms/img) & Param. (M) & Fausses alarmes (\%) \\ \midrule
+U-Net & 428{,}7 & 678{,}8 & 12{,}1 & 0{,}48 & 71{,}4 \\
+U-Net++ & 633{,}2 & 747{,}8 & 21{,}1 & 0{,}55 & 71{,}4 \\
+YOLO-seg & 201{,}3 & 721{,}1 & 23{,}0 & 2{,}84 & 28{,}6 \\
+CNN simple & 179{,}4 & 242{,}0 & 4{,}9 & 0{,}05 & 92{,}9 \\
+Random Forest & 17{,}7 & 10{,}9 & 47{,}8 & -- & 100{,}0 \\
+Otsu & 0{,}3 & 0{,}0 & 0{,}1 & -- & 100{,}0 \\
+\bottomrule\end{tabular}}
+\newcommand{\tabWilcoxon}{%
+\begin{tabular}{lccccc}\toprule
+U-Net++ contre & Dice A & Dice B & Écart & $p$ & Significatif \\ \midrule
+Otsu & 0{,}647 & 0{,}168 & 0{,}479 & $<0{,}001$ & oui \\
+Random Forest & 0{,}647 & 0{,}473 & 0{,}174 & $<0{,}001$ & oui \\
+CNN simple & 0{,}647 & 0{,}527 & 0{,}120 & $<0{,}001$ & oui \\
+U-Net & 0{,}647 & 0{,}695 & -0{,}047 & $<0{,}001$ & oui \\
+YOLO-seg & 0{,}647 & 0{,}617 & 0{,}030 & 0{,}221 & non \\
+\bottomrule\end{tabular}}
+\newcommand{\tabPartitions}{%
+\begin{tabular}{lcccc}\toprule
+Partition & Bénigne & Maligne & Normale & Total \\ \midrule
+Entraînement & 344 & 165 & 104 & 613 \\
+Validation & 50 & 21 & 15 & 86 \\
+Test & 43 & 24 & 14 & 81 \\
+\bottomrule\end{tabular}}
+\newcommand{\tabTailles}{%
+\begin{tabular}{lccc}\toprule
+Méthode & petites & moyennes & grandes \\ \midrule
+U-Net & 0{,}752 & 0{,}622 & 0{,}709 \\
+U-Net++ & 0{,}648 & 0{,}560 & 0{,}730 \\
+YOLO-seg & 0{,}570 & 0{,}661 & 0{,}620 \\
+CNN simple & 0{,}509 & 0{,}527 & 0{,}546 \\
+Random Forest & 0{,}307 & 0{,}504 & 0{,}602 \\
+Otsu & 0{,}041 & 0{,}132 & 0{,}324 \\
+\bottomrule\end{tabular}}
+\newcommand{\tabClasses}{%
+\begin{tabular}{lcccc}\toprule
+Méthode & Dice bénigne & Dice maligne & Rappel bénigne & Rappel maligne \\ \midrule
+U-Net & 0{,}712 & 0{,}663 & 0{,}780 & 0{,}658 \\
+U-Net++ & 0{,}658 & 0{,}628 & 0{,}778 & 0{,}693 \\
+YOLO-seg & 0{,}600 & 0{,}647 & 0{,}790 & 0{,}847 \\
+CNN simple & 0{,}490 & 0{,}595 & 0{,}716 & 0{,}610 \\
+Random Forest & 0{,}394 & 0{,}616 & 0{,}762 & 0{,}614 \\
+Otsu & 0{,}110 & 0{,}272 & 0{,}615 & 0{,}670 \\
+\bottomrule\end{tabular}}
+\newcommand{\tabHyper}{%
+\begin{tabular}{lp{8.2cm}c}\toprule
+Méthode & Hyperparamètres retenus (validation) & Dice val. \\ \midrule
+U-Net & lr=0.001, base=16, loss=bce\_dice & 0{,}609 \\
+U-Net++ & lr=0.001, base=16, loss=bce\_dice & 0{,}598 \\
+YOLO-seg & lr=0.003, conf=0.05 & 0{,}560 \\
+CNN simple & lr=0.001, base=16, loss=bce\_dice & 0{,}481 \\
+Random Forest & max\_depth=13, min\_samples\_leaf=3, seuil=0.65 & 0{,}420 \\
+Otsu & blur=0, invert=True, open\_k=5 & 0{,}158 \\
+\bottomrule\end{tabular}}
+\newcommand{\tabAblationNotebook}{%
+\begin{tabular}{llcccc}\toprule
+Modèle & Variante & Dice lésions & Rappel & Dice toutes images & Fausses alarmes (\%) \\ \midrule
+CNN simple & sans post-traitement & 0{,}527 & 0{,}678 & 0{,}449 & 92{,}9 \\
+CNN simple & surface min 100 px & 0{,}531 & 0{,}646 & 0{,}476 & 78{,}6 \\
+U-Net & sans post-traitement & 0{,}695 & 0{,}736 & 0{,}624 & 71{,}4 \\
+U-Net & surface min 25 px & 0{,}695 & 0{,}736 & 0{,}624 & 71{,}4 \\
+U-Net++ & sans post-traitement & 0{,}647 & 0{,}747 & 0{,}585 & 71{,}4 \\
+U-Net++ & surface min 100 px & 0{,}623 & 0{,}700 & 0{,}602 & 50{,}0 \\
+\bottomrule\end{tabular}}
+\newcommand{\resFAPostUnet}{71{,}4}
+\newcommand{\resDicePostUnet}{0{,}695}
+\newcommand{\resVariantePostUnet}{surface min 25 px}
+\newcommand{\resDiceAllAvantUnet}{0{,}624}
+\newcommand{\resDiceAllApresUnet}{0{,}624}
+\newcommand{\resFAPostUnetpp}{50{,}0}
+\newcommand{\resDicePostUnetpp}{0{,}623}
+\newcommand{\resVariantePostUnetpp}{surface min 100 px}
+\newcommand{\resDiceAllAvantUnetpp}{0{,}585}
+\newcommand{\resDiceAllApresUnetpp}{0{,}602}
+\newcommand{\resDivRho}{0{,}77}
+\newcommand{\resDivP}{$<0{,}001$}
+\newcommand{\resDivFaible}{15}
+\newcommand{\resDivLesions}{67}
+\newcommand{\resDivAccordMedian}{0{,}72}
+\newcommand{\resDivDiceFort}{0{,}777}
+\newcommand{\resDivDiceFaible}{0{,}302}
+\newcommand{\resDivUnetppMieux}{5}
+\newcommand{\resDivUnetMieux}{18}
+\newcommand{\tabDivergence}{%
+\begin{tabular}{lcccccc}\toprule
+Image de test & Accord (IoU) & Dice U-Net & Dice U-Net++ & Surface réelle (px) & U-Net (px) & U-Net++ (px) \\ \midrule
+benign (210) & 0{,}00 & 0{,}000 & 0{,}000 & 1317 & 0 & 235 \\
+benign (228) & 0{,}00 & 0{,}118 & 0{,}010 & 1893 & 212 & 36 \\
+benign (298) & 0{,}00 & 0{,}000 & 0{,}000 & 819 & 0 & 239 \\
+benign (306) & 0{,}00 & 0{,}207 & 0{,}000 & 915 & 291 & 53 \\
+malignant (109) & 0{,}00 & 0{,}000 & 0{,}000 & 1264 & 683 & 0 \\
+malignant (13) & 0{,}00 & 0{,}000 & 0{,}000 & 1384 & 218 & 0 \\
+\bottomrule\end{tabular}}
+\newcommand{\tabPertesNotebook}{%
+\begin{tabular}{lccc}\toprule
+Modèle & BCE+Dice & Dice seul & Écart \\ \midrule
+CNN simple & 0{,}363 & 0{,}318 & $-$0{,}045 \\
+U-Net & 0{,}490 & 0{,}447 & $-$0{,}043 \\
+U-Net++ & 0{,}515 & 0{,}448 & $-$0{,}067 \\
+\bottomrule\end{tabular}}
+\newcommand{\tabTypologie}{%
+\begin{tabular}{lccccc}\toprule
+Méthode & Lésions manquées & Dice $<0{,}5$ (\%) & Surface prédite / réelle & Sur-segm. (\%) & Sous-segm. (\%) \\ \midrule
+U-Net & 7 & 20{,}9 & 0{,}98 & 17{,}9 & 20{,}9 \\
+U-Net++ & 8 & 26{,}9 & 1{,}14 & 31{,}3 & 20{,}9 \\
+YOLO-seg & 7 & 29{,}9 & 1{,}34 & 50{,}7 & 9{,}0 \\
+CNN simple & 5 & 35{,}8 & 1{,}26 & 46{,}3 & 23{,}9 \\
+Random Forest & 8 & 49{,}3 & 1{,}44 & 58{,}2 & 16{,}4 \\
+Otsu & 8 & 95{,}5 & 7{,}34 & 97{,}0 & 0{,}0 \\
+\bottomrule\end{tabular}}
+\newcommand{\resEcartOtsu}{+0{,}479}
+\newcommand{\resEcartICOtsu}{[0{,}393 ; 0{,}559]}
+\newcommand{\resEcartRF}{+0{,}174}
+\newcommand{\resEcartICRF}{[0{,}085 ; 0{,}256]}
+\newcommand{\resEcartCNN}{+0{,}120}
+\newcommand{\resEcartICCNN}{[0{,}059 ; 0{,}179]}
+\newcommand{\resEcartUnet}{$-$0{,}047}
+\newcommand{\resEcartICUnet}{[$-$0{,}087 ; $-$0{,}008]}
+\newcommand{\resEcartYolo}{+0{,}030}
+\newcommand{\resEcartICYolo}{[$-$0{,}046 ; 0{,}101]}

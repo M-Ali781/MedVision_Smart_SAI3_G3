@@ -1,0 +1,13 @@
+\section{Discussion}
+\textbf{Choice of the deployment model.} U-Net has the best validation score, the best test Dice and a lower cost than U-Net++ and YOLO11n-seg in the six-method comparison. The capacity-matched study yields similar mean Dice for U-Net and U-Net++ across three seeds. Its paired interval includes zero.
+
+\textbf{Classical methods.} Otsu and the random forest decide from the gray level or from local statistics. They cannot separate a lesion from a shadow with a similar appearance, and they fail mostly on small lesions. With 153, 306 or 613 training images, the validation Dice of the random forest remains between 0.417 and 0.420. Its descriptors, rather than the amount of data, limit its performance.
+
+\textbf{YOLO11n-seg.} In the six-method comparison, the median ratio between predicted and reference areas is 1.34. In the controlled study, the COCO-initialized run improves Dice and yields fewer false alarms than the random-initialized run. Repeating this comparison would quantify variation across seeds.
+
+\textbf{False alarms.} The mean Dice is computed on lesion images only and hides the behavior on normal images. A false alarm on 10 of \xNnormal{} normal images rules out any use without a human reader. In our platform, every mask is therefore submitted to a radiologist, and a low agreement between U-Net and U-Net++ raises the priority of the review.
+
+\textbf{Limitations.} The test set has \xNtest{} images, including only \xNnormal{} normal images. BUSI lacks reliable patient identifiers. The controlled study preserves aspect ratio and uses original-size metrics, so its scores have a different measurement basis from the six-method comparison. Most secondary contrasts use a single seed. The 256- and 512-pixel training results and external validation remain pending.
+
+\section{Conclusion}
+With the grouped split, U-Net is selected on validation in the six-method comparison. The capacity-matched comparison gives similar mean Dice for both U-Net variants. The risk-aware objective reduces false alarms at the cost of more missed lesions and lower Dice, including on small lesions. MedVision Smart retains U-Net and U-Net++ for expert review.

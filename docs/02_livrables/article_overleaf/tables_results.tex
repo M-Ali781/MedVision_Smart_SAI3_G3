@@ -1,0 +1,146 @@
+% =====================================================================
+%  tables_results.tex — Generated/structured tables for MedVision Smart
+%  All values traced to deep-learning/resultats/, results_cpu/synthese.csv,
+%  and jee/e2e/reports/E2E_REPORT_20261224.md.
+% =====================================================================
+
+\newcommand{\tabSixMethods}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Method & Dice & 95\% CI & IoU & Precision & Recall & mAP@50 & mAP@50:95 & FA (\%) \\
+\midrule
+U-Net $\star$ & 0.695 & [0.598, 0.785] & 0.603 & 0.744 & 0.736 & 0.758 & 0.459 & 71.4 \\
+U-Net++ & 0.647 & [0.547, 0.738] & 0.546 & 0.659 & 0.747 & 0.706 & 0.374 & 71.4 \\
+YOLO11n-seg & 0.617 & [0.522, 0.708] & 0.516 & 0.555 & 0.810 & 0.777 & 0.474 & 28.6 \\
+Plain CNN & 0.527 & [0.461, 0.594] & 0.389 & 0.550 & 0.678 & 0.402 & 0.152 & 92.9 \\
+Random forest & 0.473 & [0.390, 0.554] & 0.353 & 0.468 & 0.709 & 0.243 & 0.070 & 100.0 \\
+Otsu & 0.168 & [0.126, 0.214] & 0.102 & 0.108 & 0.634 & 0.021 & 0.007 & 100.0 \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabPairedSix}{%
+\begin{tabular}{lcccc}
+\toprule
+Comparison (U-Net++ vs.) & $\Delta$ Dice & 95\% CI & $p$ (Wilcoxon) & Wins (\%) \\
+\midrule
+Otsu & +0.479 & [0.393, 0.559] & $<$0.001 & 88.1 \\
+Random forest & +0.174 & [0.085, 0.256] & $<$0.001 & 76.1 \\
+Plain CNN & +0.120 & [0.059, 0.179] & $<$0.001 & 71.6 \\
+U-Net & $-$0.047 & [$-$0.087, $-$0.008] & $<$0.001 & 25.4 \\
+YOLO11n-seg & +0.030 & [$-$0.046, 0.101] & 0.221 & 50.7 \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabLossSix}{%
+\begin{tabular}{lcc}
+\toprule
+Network & BCE+Dice & Dice alone \\
+\midrule
+Plain CNN & 0.363 & 0.318 \\
+U-Net & 0.490 & 0.447 \\
+U-Net++ & 0.515 & 0.448 \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabSizeSix}{%
+\begin{tabular}{lcccc}
+\toprule
+Method & Small & Medium & Large & Missed ($<0.1$) \\
+\midrule
+U-Net & 0.752 & 0.622 & 0.709 & 7 \\
+U-Net++ & 0.648 & 0.560 & 0.730 & 8 \\
+YOLO11n-seg & 0.570 & 0.661 & 0.620 & 7 \\
+Plain CNN & 0.509 & 0.527 & 0.546 & 5 \\
+Random forest & 0.307 & 0.504 & 0.602 & 8 \\
+Otsu & 0.041 & 0.132 & 0.324 & 8 \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabPostSix}{%
+\begin{tabular}{lcccc}
+\toprule
+Model & Min. area (px) & Dice & Recall & FA (\%) \\
+\midrule
+Plain CNN & 0 & 0.527 & 0.678 & 92.9 \\
+Plain CNN & 100 & 0.531 & 0.646 & 78.6 \\
+U-Net & 0 & 0.695 & 0.736 & 71.4 \\
+U-Net & 25 & 0.695 & 0.736 & 71.4 \\
+U-Net++ & 0 & 0.647 & 0.747 & 71.4 \\
+U-Net++ & 100 & 0.623 & 0.700 & 50.0 \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabCostSix}{%
+\begin{tabular}{lcccc}
+\toprule
+Method & Tuning (s) & Training (s) & Inference (ms) & Params (M) \\
+\midrule
+U-Net & 428.7 & 678.8 & 12.1 & 0.48 \\
+U-Net++ & 633.2 & 747.8 & 21.1 & 0.55 \\
+YOLO11n-seg & 201.3 & 721.1 & 23.0 & 2.84 \\
+Plain CNN & 179.4 & 242.0 & 4.9 & 0.05 \\
+Random forest & 17.7 & 10.9 & 47.8 & -- \\
+Otsu & 0.3 & 0.0 & 0.1 & -- \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabControlledMain}{%
+\begin{tabular}{lccccccccc}
+\toprule
+Configuration & Seeds & Params (M) & Val. score & Dice & Dice, small & HD95 (px) & Sens. (\%) & FA (\%) & FP area (\%) \\
+\midrule
+Plain CNN (16 filters) & 1 & 0.05 & 0.570 & 0.534 & 0.661 & 143.1 & 95.5 & 7.1 & 0.14 \\
+U-Net (8 filters) & 1 & 0.49 & 0.605 & 0.729 & 0.731 & 81.3 & 100.0 & 50.0 & 1.93 \\
+U-Net (9 filters, matched) & 3 & 0.62 & 0.627 $\pm$ 0.056 & 0.704 $\pm$ 0.009 & 0.710 $\pm$ 0.068 & 96.2 $\pm$ 4.6 & 96.5 $\pm$ 0.9 & 50.0 $\pm$ 31.1 & 1.34 $\pm$ 0.44 \\
+U-Net++ (8 filters, reference) & 3 & 0.57 & 0.650 $\pm$ 0.044 & 0.702 $\pm$ 0.025 & 0.695 $\pm$ 0.034 & 96.5 $\pm$ 25.8 & 97.5 $\pm$ 3.1 & 54.8 $\pm$ 16.5 & 1.59 $\pm$ 0.37 \\
+U-Net++, 96 px input & 1 & 0.57 & 0.662 & 0.694 & 0.683 & 90.0 & 98.5 & 71.4 & 2.16 \\
+YOLO11n-seg, random weights & 1 & 2.84 & 0.676 & 0.623 & 0.583 & 161.4 & 85.1 & 21.4 & 1.43 \\
+YOLO11n-seg, COCO weights & 1 & 2.86 & 0.705 & 0.700 & 0.651 & 146.5 & 85.1 & 0.0 & 0.00 \\
+U-Net, ResNet34 (ImageNet) & 1 & 24.44 & 0.675 & 0.698 & 0.729 & 90.3 & 97.0 & 35.7 & 0.29 \\
+U-Net++, ResNet34 (ImageNet) & 1 & 26.08 & 0.656 & 0.683 & 0.648 & 108.5 & 94.0 & 35.7 & 0.20 \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabControlledPaired}{%
+\begin{tabular}{lcccc}
+\toprule
+Comparison & Seeds & $\Delta$ Dice & 95\% CI & $p$ (Holm) \\
+\midrule
+U-Net++ $-$ U-Net (matched) & 3 & $-$0.002 & [$-$0.023, 0.024] & 0.666 \\
+U-Net $-$ Plain CNN & 1 & +0.196 & [0.132, 0.264] & $<$0.001 \\
+U-Net: ImageNet $-$ scratch & 1 & $-$0.014 & [$-$0.038, 0.005] & 0.220 \\
+U-Net++: ImageNet $-$ scratch & 1 & +0.001 & [$-$0.046, 0.047] & 0.774 \\
+ImageNet: U-Net++ $-$ U-Net & 1 & $-$0.016 & [$-$0.072, 0.034] & 0.594 \\
+YOLO: COCO $-$ random & 1 & +0.076 & [0.016, 0.146] & $<$0.001 \\
+ARA-U-Net++ $-$ U-Net++ & 3 & $-$0.118 & [$-$0.178, $-$0.065] & $<$0.001 \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabAblationARA}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Configuration & Seeds & Val. score & Dice & Dice, small & HD95 (px) & Sens. (\%) & FA (\%) & FP area (\%) \\
+\midrule
+U-Net++ (BCE + Dice) & 3 & 0.650 $\pm$ 0.044 & 0.702 $\pm$ 0.025 & 0.695 $\pm$ 0.034 & 96.5 $\pm$ 25.8 & 97.5 $\pm$ 3.1 & 54.8 $\pm$ 16.5 & 1.59 $\pm$ 0.37 \\
+U-Net++ (BCE + fixed Tversky) & 1 & 0.624 & 0.679 & 0.754 & 104.5 & 94.0 & 57.1 & 0.89 \\
+A: size-adaptive loss & 1 & 0.642 & 0.693 & 0.641 & 98.1 & 98.5 & 100.0 & 5.25 \\
+B: hard negatives (OHEM) & 1 & 0.549 & 0.485 & 0.439 & 219.8 & 86.6 & 28.6 & 1.00 \\
+C: classification head & 1 & 0.645 & 0.687 & 0.704 & 111.8 & 94.0 & 42.9 & 1.36 \\
+D: A + B & 1 & 0.560 & 0.514 & 0.482 & 203.8 & 83.6 & 0.0 & 0.00 \\
+ARA-U-Net++ (A + B + C) & 3 & 0.630 $\pm$ 0.016 & 0.585 $\pm$ 0.015 & 0.591 $\pm$ 0.041 & 170.3 $\pm$ 30.5 & 88.6 $\pm$ 4.8 & 16.7 $\pm$ 10.9 & 0.27 $\pm$ 0.32 \\
+\bottomrule
+\end{tabular}}
+
+\newcommand{\tabPlatformLatency}{%
+\begin{tabular}{lcccc}
+\toprule
+Endpoint / Path & Regime & p50 (ms) & p95 (ms) & Error / Check \\
+\midrule
+FastAPI TorchScript (\texttt{ai-inference}, U-Net) & single-image CPU & 12.1 & -- & 0\% \\
+FastAPI TorchScript (\texttt{ai-inference}, U-Net++) & E2E benchmark ($n=20$) & 122 & 471 & 0\% \\
+Gateway E2E (single model, single user) & user workflow & 437 & 659 & 41/41 E2E pass \\
+Gateway \texttt{POST /api/predictions} (2 models) & E2E ($n=20$) & 2,715 & 4,607 & 0\% \\
+k6 read workload (exams \& reviews) & concurrent load & -- & 247 & 0\% \\
+k6 segmentation workload & 10 concurrent users & -- & 2,600 & 0\% \\
+\bottomrule
+\end{tabular}}

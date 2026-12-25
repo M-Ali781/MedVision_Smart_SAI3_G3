@@ -1,0 +1,78 @@
+% =====================================================================
+%  appendix_perseed.tex — Appendix B: Per-class & extended loss results
+% =====================================================================
+
+\section{Per-class breakdown and extended controlled results}
+\label{app:perseed}
+
+Table~\ref{tab:app_perclass} breaks down Step~1 test metrics across the three BUSI classes: benign ($n=43$), malignant ($n=24$) and normal ($n=14$). Table~\ref{tab:app_losses} reports all 23 configurations evaluated in the controlled CPU study (\texttt{results\_cpu/synthese.csv}), including the seven loss-function variants on U-Net++.
+
+\begin{table*}[t]
+\centering
+\caption{Step 1 per-class test metrics on BUSI (43 benign, 24 malignant, 14 normal images).}
+\label{tab:app_perclass}
+\begin{tabular}{llccccccc}
+\toprule
+Model & Class & $n$ & Pixel Acc. & Dice & IoU & Precision & Recall & FA (\%) \\
+\midrule
+U-Net & benign & 43 & 0.960 & 0.712 & 0.622 & 0.751 & 0.780 & -- \\
+U-Net & malignant & 24 & 0.932 & 0.663 & 0.569 & 0.731 & 0.658 & -- \\
+U-Net & normal & 14 & 0.991 & -- & -- & -- & -- & 71.4 \\
+\midrule
+U-Net++ & benign & 43 & 0.958 & 0.658 & 0.556 & 0.674 & 0.778 & -- \\
+U-Net++ & malignant & 24 & 0.926 & 0.628 & 0.529 & 0.632 & 0.693 & -- \\
+U-Net++ & normal & 14 & 0.982 & -- & -- & -- & -- & 71.4 \\
+\midrule
+YOLO11n-seg & benign & 43 & 0.930 & 0.600 & 0.508 & 0.542 & 0.790 & -- \\
+YOLO11n-seg & malignant & 24 & 0.870 & 0.647 & 0.531 & 0.580 & 0.847 & -- \\
+YOLO11n-seg & normal & 14 & 0.973 & -- & -- & -- & -- & 28.6 \\
+\midrule
+Plain CNN & benign & 43 & 0.926 & 0.490 & 0.354 & 0.475 & 0.716 & -- \\
+Plain CNN & malignant & 24 & 0.904 & 0.595 & 0.451 & 0.684 & 0.610 & -- \\
+Plain CNN & normal & 14 & 0.968 & -- & -- & -- & -- & 92.9 \\
+\midrule
+Random forest & benign & 43 & 0.901 & 0.394 & 0.280 & 0.361 & 0.762 & -- \\
+Random forest & malignant & 24 & 0.922 & 0.616 & 0.482 & 0.659 & 0.614 & -- \\
+Random forest & normal & 14 & 0.941 & -- & -- & -- & -- & 100.0 \\
+\midrule
+Otsu & benign & 43 & 0.497 & 0.110 & 0.064 & 0.067 & 0.615 & -- \\
+Otsu & malignant & 24 & 0.538 & 0.272 & 0.170 & 0.183 & 0.670 & -- \\
+Otsu & normal & 14 & 0.448 & -- & -- & -- & -- & 100.0 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Full controlled CPU study summary (\texttt{results\_cpu/synthese.csv}), sorted by validation score.}
+\label{tab:app_losses}
+\begin{tabular}{lcccccccc}
+\toprule
+Configuration & Seeds & Val.\ score & Dice & IoU & HD95 (px) & Sens.\ (\%) & FA (\%) & Dice, small \\
+\midrule
+\texttt{yolo\_coco} & 1 & 0.705 & 0.700 & 0.628 & 146.5 & 85.1 & 0.0 & 0.651 \\
+\texttt{yolo\_aleatoire} & 1 & 0.676 & 0.623 & 0.545 & 161.4 & 85.1 & 21.4 & 0.583 \\
+\texttt{unet\_r34} & 1 & 0.675 & 0.698 & 0.611 & 90.3 & 97.0 & 35.7 & 0.729 \\
+\texttt{resolution\_96} & 1 & 0.662 & 0.694 & 0.605 & 90.0 & 98.5 & 71.4 & 0.683 \\
+\texttt{unetpp\_r34} & 1 & 0.656 & 0.683 & 0.591 & 108.5 & 94.0 & 35.7 & 0.648 \\
+\texttt{unetpp\_bce\_dice} & 3 & 0.650 & 0.702 & 0.606 & 96.5 & 97.5 & 54.8 & 0.695 \\
+\texttt{ara\_C} (cls head) & 1 & 0.645 & 0.687 & 0.601 & 111.8 & 94.0 & 42.9 & 0.704 \\
+\texttt{ara\_A} (size-adaptive) & 1 & 0.642 & 0.693 & 0.598 & 98.1 & 98.5 & 100.0 & 0.641 \\
+\texttt{ara\_complet} (A+B+C) & 3 & 0.630 & 0.585 & 0.487 & 170.3 & 88.6 & 16.7 & 0.591 \\
+\texttt{unet\_capacite\_egale} & 3 & 0.627 & 0.704 & 0.615 & 96.2 & 96.5 & 50.0 & 0.710 \\
+\texttt{perte\_focal} & 1 & 0.627 & 0.615 & 0.522 & 169.5 & 88.1 & 21.4 & 0.544 \\
+\texttt{unetpp\_bce\_tversky} & 1 & 0.624 & 0.679 & 0.588 & 104.5 & 94.0 & 57.1 & 0.754 \\
+\texttt{perte\_bce} & 1 & 0.612 & 0.660 & 0.575 & 134.9 & 91.0 & 28.6 & 0.633 \\
+\texttt{unet\_meme\_largeur} & 1 & 0.605 & 0.729 & 0.632 & 81.3 & 100.0 & 50.0 & 0.731 \\
+\texttt{perte\_tversky\_70\_30} & 1 & 0.597 & 0.713 & 0.622 & 97.5 & 98.5 & 92.9 & 0.640 \\
+\texttt{perte\_dice} & 1 & 0.583 & 0.689 & 0.589 & 92.7 & 100.0 & 100.0 & 0.748 \\
+\texttt{perte\_focal\_tversky} & 1 & 0.573 & 0.734 & 0.644 & 88.2 & 100.0 & 100.0 & 0.675 \\
+\texttt{perte\_tversky\_30\_70} & 1 & 0.573 & 0.731 & 0.627 & 79.4 & 100.0 & 92.9 & 0.735 \\
+\texttt{cnn\_sans\_saut} & 1 & 0.570 & 0.534 & 0.415 & 143.1 & 95.5 & 7.1 & 0.661 \\
+\texttt{ara\_D} (A+B) & 1 & 0.560 & 0.514 & 0.409 & 203.8 & 83.6 & 0.0 & 0.482 \\
+\texttt{ara\_B} (OHEM) & 1 & 0.549 & 0.485 & 0.378 & 219.8 & 86.6 & 28.6 & 0.439 \\
+\texttt{random\_forest} & 1 & 0.427 & 0.387 & 0.302 & 244.9 & 77.6 & 14.3 & 0.426 \\
+\texttt{otsu} & 1 & 0.132 & 0.170 & 0.103 & 342.4 & 100.0 & 100.0 & 0.031 \\
+\bottomrule
+\end{tabular}
+\end{table*}

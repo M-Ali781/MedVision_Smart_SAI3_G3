@@ -1,0 +1,30 @@
+\chapter{Intégration du modèle dans la plateforme}\label{ch:integration}
+
+\section{Du notebook au service d'inférence}
+Si le prétraitement de la production diffère de celui de l'entraînement, les masques se dégradent sans qu'aucune erreur n'apparaisse. Le notebook exporte donc, en même temps que chaque modèle, la description exacte de son prétraitement :
+\begin{itemize}
+  \item un fichier TorchScript par réseau, dont la sortie est comparée numériquement à celle du modèle d'origine ;
+  \item un manifeste \texttt{preprocessing.json} qui fixe la taille d'entrée, le redimensionnement, la normalisation, le seuil, la version et les métriques de test.
+\end{itemize}
+Le service \texttt{ai-inference} charge ces fichiers au démarrage sans dépendre des classes Python de l'entraînement, applique le même prétraitement et ramène le masque aux dimensions de l'image d'origine. Publier un nouveau modèle revient à remplacer le dossier \texttt{export\_ai\_inference} ; aucun service Java n'est recompilé.
+
+\begin{lstlisting}
+POST /predict?model=unetpp          (valeurs d'illustration)
+{ "model": "unetpp", "version": "unetpp-20261212", "threshold": 0.5,
+  "preprocess": "resize", "input_size": 128,
+  "mask_png_base64": "iVBORw0KGgo...", "mean_prob": 0.91,
+  "lesion_ratio": 0.074, "latency_ms": 45.2 }
+\end{lstlisting}
+
+\section{Modèles servis}
+La plateforme sert les deux modèles imposés, U-Net et U-Net++, tels qu'ils sont évalués au chapitre~\ref{ch:dl}. Le radiologue valide le meilleur masque, le corrige ou rejette les deux ; la plateforme mesure ainsi l'accord entre l'humain et chaque modèle. Le Dice entre les deux masques sert de signal d'alerte : en dessous de 0,70, la revue devient prioritaire. La section~\ref{sec:divergence} montre pourquoi ce signal est utile.
+
+\section{Scénario de démonstration}
+Le scénario imposé (« charger une image, obtenir deux masques, comparer et valider une sortie ») se déroule ainsi : connexion en tant qu'opérateur, import d'une image du jeu de test, segmentation, affichage des deux masques et du masque de référence ; connexion en tant que radiologue, prise en charge de la tâche, correction au pinceau, validation ; consultation de l'historique (\texttt{VALIDATED}), du journal d'audit et du tableau Grafana. La résilience se démontre en arrêtant \texttt{ai-inference} (réponse 503, disjoncteur ouvert, relance après rétablissement).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/interface/02_segmentation_comparative.png}
+\caption{Examen BUSI sur l'instance du 24 décembre 2026. Le désaccord entre les prédictions déclenche une revue prioritaire.}
+\label{fig:interface-comparaison}
+\end{figure}

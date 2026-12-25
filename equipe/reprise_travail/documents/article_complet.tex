@@ -1,0 +1,99 @@
+% =====================================================================
+%  MedVision Smart — article (format IEEE conférence)
+%  Overleaf : téléverser TOUT le dossier docs/02_livrables/article. Compilateur : pdfLaTeX + BibTeX.
+%  results_steps_en.tex, results_controlled_en.tex et figures/ sont produits par deep-learning/figures_article.py
+%  et deep-learning/figures_article_controle.py
+%  à partir des résultats du notebook MedVision_Etape1_SAI3.ipynb : ne pas les modifier à la main.
+% =====================================================================
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\input{results_steps_en.tex}
+\input{results_controlled_en.tex}
+
+\begin{document}
+
+\title{MedVision Smart: Comparing Six Methods for Breast Lesion Segmentation in Ultrasound Images on BUSI}
+
+\author{
+\IEEEauthorblockN{Nouha El Behja, Mohamed Hamza Ibntalib, Ali Mahraoui}
+\IEEEauthorblockA{\textit{Computer Science and Networks Engineering (IIR)}\\
+\textit{École Marocaine des Sciences de l'Ingénieur (EMSI), Morocco}}
+}
+
+\maketitle
+
+\input{sections/abstract}
+
+\begin{IEEEkeywords}
+breast ultrasound, lesion segmentation, U-Net, U-Net++, BUSI, data leakage, model comparison
+\end{IEEEkeywords}
+
+\section{Introduction}
+Ultrasound is widely used to examine breast lesions. Segmenting a lesion means marking its pixels, which gives its position, its area and its outline. The task is difficult because ultrasound images contain speckle noise, acoustic shadows and blurred boundaries. Encoder--decoder networks such as U-Net~\cite{ronneberger2015unet} and U-Net++~\cite{zhou2018unetpp,zhou2020unetpp} are common solutions~\cite{yap2018automated,ferreira2022comparative,zhang2022busis}.
+
+Two practical questions are often left open. The first is whether a more complex network is really better than a simpler one when both follow the same protocol. The second is whether the reported scores can be trusted: the public BUSI dataset~\cite{aldhabyani2020busi} contains near-duplicate images~\cite{pawlowska2023letter}, so a random split can place copies of one image in both the training and the test sets.
+
+This paper compares six segmentation methods on BUSI, from a threshold without training to nested encoder--decoder networks. Its contributions are:
+\begin{itemize}
+\item a split that keeps near-duplicate images together, after we measured that 29 of the 78 test images of our first split had a near-duplicate in the training set;
+\item one protocol for all methods, with tuning on the validation set only, one final test, paired statistical tests and confidence intervals;
+\item an analysis of the errors by lesion size, of the false alarms on normal images, and of the images on which U-Net and U-Net++ disagree;
+\item a controlled study, with three seeds for the main configurations, of network capacity, input resolution, pre-training and a risk-aware loss that targets false alarms;
+\item the integration of both networks in a web platform where a radiologist validates every mask.
+\end{itemize}
+The task is binary segmentation (lesion or background). It is not a diagnosis, and we claim no clinical validation.
+
+\section{Related Work}
+Yap et al.~\cite{yap2018automated} applied convolutional networks to lesion detection in breast ultrasound. The BUSIS benchmark~\cite{zhang2022busis} compared sixteen methods on 562 images, and Ferreira et al.~\cite{ferreira2022comparative} compared current deep networks for this task. U-Net~\cite{ronneberger2015unet} links its encoder and decoder through skip connections. U-Net++~\cite{zhou2018unetpp,zhou2020unetpp} replaces them with nested dense blocks, at the cost of more computation. Attention gates~\cite{oktay2018attention} and self-configuring pipelines such as nnU-Net~\cite{isensee2021nnunet} are stronger but heavier alternatives, which are outside the scope of this study. Pawłowska et al.~\cite{pawlowska2023letter} reported duplicated images and inconsistent annotations in BUSI. These findings motivate our split by groups.
+
+\section{Data and Protocol}
+\subsection{Dataset and leakage control}
+BUSI~\cite{aldhabyani2020busi,busikaggle} contains 780 images: 437 benign, 210 malignant and 133 normal. When an image has several masks, we merge them. Normal images have an empty mask and are kept, because they measure false alarms.
+
+We compared all pairs of images with a 63-bit perceptual hash and with a normalized correlation that tolerates small shifts. Two images are linked when their hashes differ by at most 10 bits, when their correlation reaches 0.95, or when they share the same average hash. Linked images form 589 groups, and a group is never divided between two sets. A stratified group split (seed 42) gives \xNtrain{} training, \xNval{} validation and \xNtest{} test images. The test set has \xNlesion{} lesion images and \xNnormal{} normal images. BUSI does not provide reliable patient identifiers, so separation by patient cannot be guaranteed.
+
+\subsection{Compared methods}
+\begin{itemize}
+\item \textbf{Otsu}~\cite{otsu1979}: automatic gray-level threshold with optional blur and morphological opening; no training.
+\item \textbf{Random forest}~\cite{breiman2001rf}: 60 trees that classify each pixel from ten descriptors (intensity, local mean and deviation at three scales, gradient, position).
+\item \textbf{Plain CNN}: a small encoder--decoder without skip connections.
+\item \textbf{U-Net} and \textbf{U-Net++}: four resolution levels and the same initial width options; U-Net++ is used without deep supervision.
+\item \textbf{YOLO11n-seg}~\cite{ultralytics}: instance segmentation; the union of the detected instances gives the mask.
+\end{itemize}
+All networks start from random weights in this comparison. Pre-training is studied separately in Section~\ref{sec:controlled}.
+
+\subsection{Training and tuning}
+Images are resized to $128\times128$ pixels. The three segmentation networks use horizontal flips and random changes of brightness and contrast, AdamW~\cite{loshchilov2019adamw} with a weight decay of $10^{-4}$, and batches of 16 images. For each network, four configurations are trained for at most five epochs; they vary the learning rate (0.001 or 0.003), the initial width (8 or 16 filters) and the loss (binary cross-entropy plus Dice, or Dice alone). The best configuration on the validation set is then trained again for at most 35 epochs, with early stopping after eight epochs without improvement. The weights with the best validation Dice are kept. Otsu, the random forest and YOLO are tuned on the same validation set. The test set is used once, at the end.
+
+\subsection{Metrics and statistics}
+Dice, IoU, precision and recall are computed per image and averaged over the lesion images of the test set. For an image with reference mask $Y$ and predicted mask $P$,
+\begin{equation}
+\mathrm{Dice}=\frac{2\,|P\cap Y|}{|P|+|Y|}.
+\end{equation}
+We also report the mean average precision (mAP) of the lesion masks, the proportion of normal images with at least one predicted pixel (false alarms, FA), and the time per image on a CPU. Confidence intervals come from a bootstrap that resamples the groups of near-duplicates. U-Net++ is compared with each other method by a paired bootstrap (2\,000 resamples) and by a Wilcoxon signed-rank test~\cite{wilcoxon1945} at the 5\% level, without correction for multiple comparisons.
+
+\input{sections/results}
+
+\input{sections/controlled_method}
+
+\input{sections/controlled_results}
+
+\section{Integration in MedVision Smart}
+U-Net and U-Net++ are exported to TorchScript with a manifest that records the input size and the threshold. A FastAPI service loads both files and applies the same preprocessing as the notebook. Three Spring Boot services manage the examinations, the segmentation requests and the expert reviews; an API gateway is the single entry point. The interface displays the original image, the mask of each model and the Dice between the two masks. A radiologist accepts, corrects or rejects each result, and each decision is logged. The models therefore assist the reading and never close an examination on their own.
+
+\input{sections/discussion}
+
+\section*{Reproducibility}
+The notebook, the frozen split, the configurations, the trained weights, the per-image results and the platform are delivered with the project. Every number in the tables is generated from the files written by the notebook.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

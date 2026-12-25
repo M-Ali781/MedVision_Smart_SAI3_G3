@@ -1,0 +1,267 @@
+% =====================================================================
+%  MedVision Smart — Microservices Architecture Article (elsarticle)
+%  Overleaf: upload the ZIP, set Main Document = paper.tex, Compiler = pdfLaTeX.
+% =====================================================================
+\documentclass[3p,twocolumn]{elsarticle}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% Clean preprint footer (centered page number, matching IndustryGuard layout)
+\makeatletter
+\def\ps@pprintTitle{%
+  \let\@oddhead\@empty
+  \let\@evenhead\@empty
+  \def\@oddfoot{\reset@font\hfil\thepage\hfil}%
+  \let\@evenfoot\@oddfoot}
+\makeatother
+
+\input{tables_microservices}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{MedVision Smart: A Resilient, Event-Driven Microservices Platform for Human-in-the-Loop Breast Ultrasound Lesion Segmentation}
+
+\author[a]{Nouha El Behja}
+\author[a]{Mohamed Hamza Ibntalib}
+\author[a]{Ali Mahraoui\corref{cor1}}
+
+\cortext[cor1]{Corresponding author.}
+\ead{ali.mahraoui@emsi-edu.ma}
+
+\affiliation[a]{organization={École Marocaine des Sciences de l'Ingénieur (EMSI)},
+            country={Morocco}}
+
+\begin{abstract}
+Deploying deep-learning segmentation models in clinical-reading workflows requires more than offline accuracy: it demands strict data isolation, reproducible preprocessing between training and serving, fault tolerance when CPU-bound inference nodes saturate or fail, and mandatory human-in-the-loop review. We present the architecture, implementation and end-to-end verification of \textbf{MedVision Smart}, a 15-container microservices platform integrating U-Net and U-Net++~\cite{ronneberger2015unet,zhou2018unetpp} for comparative breast ultrasound lesion segmentation on BUSI~\cite{aldhabyani2020busi}. Built around three Domain-Driven Design (DDD) Spring Boot~3.5 services (\texttt{exam-image-service}, \texttt{segmentation-service}, \texttt{mask-review-service}), Spring Cloud infrastructure (Gateway, Eureka, Config), a Python FastAPI TorchScript inference engine (\texttt{ai-inference}), Keycloak~26 OIDC/RBAC security, MinIO S3 object storage, and RabbitMQ asynchronous messaging, the platform enforces database-per-service isolation, transactional outbox event delivery, and optimistic locking on expert review tasks. To ensure resilience under CPU inference constraints, \texttt{segmentation-service} wraps \texttt{ai-inference} calls in a Resilience4j circuit breaker, bulkhead and 10\,s time limiter, returning structured HTTP~503 \texttt{ProblemDetail} responses and restoring examination state automatically upon failure. Inter-model Dice disagreement ($\text{Dice} < 0.70$) automatically promotes review tasks to \texttt{HIGH} priority in the radiologist queue. Automated end-to-end verification passes \textbf{41/41} functional, security, event-consistency and chaos-resilience checks, confirming exact byte-for-byte image parity via 5-minute presigned URLs and Dice equivalence ($\max \Delta = 4.31\times 10^{-6}$) between platform orchestration and direct FastAPI inference. Single-user gateway latency is 437\,ms (p50) / 659\,ms (p95), while k6 load testing under 10 concurrent users yields 247\,ms p95 for reads and 2,600\,ms p95 for CPU segmentation with 0\% errors.
+\end{abstract}
+
+\begin{keyword}
+microservices architecture \sep Spring Boot \sep FastAPI \sep TorchScript \sep transactional outbox \sep circuit breaker \sep medical imaging \sep human-in-the-loop
+\end{keyword}
+
+\end{frontmatter}
+
+% ---------------------------------------------------------------------
+\section{Introduction}
+% ---------------------------------------------------------------------
+Deep neural networks for medical image segmentation are routinely evaluated in offline notebooks, yet transitioning them into an interactive clinical-reading platform exposes a distinct set of software-engineering challenges. First, preprocessing drift between training and production can silently invalidate model predictions. Second, CPU-bound inference is vulnerable to tail-latency spikes and cascading timeouts if synchronous HTTP calls are left unprotected. Third, because automated segmentation models exhibit non-negligible false-alarm rates on normal scans, every predicted mask must be reviewed—and potentially corrected or rejected—by a radiologist with full auditability.
+
+The \textbf{MedVision Smart} platform addresses these challenges through a modular, event-driven microservices architecture. Rather than coupling a monolithic backend to an embedded Python runtime, the system separates examination lifecycle management, comparative AI orchestration (U-Net and U-Net++), and expert mask review into independent bounded contexts, each owning its PostgreSQL~17 schema and communicating asynchronously via RabbitMQ and a transactional outbox.
+
+This paper makes five engineering contributions:
+\begin{enumerate}
+\item \textbf{DDD-aligned microservices decomposition}: three Spring Boot~3.5 (Java~21) business services supported by Spring Cloud Gateway, Eureka discovery and centralised Config, plus a decoupled Python FastAPI TorchScript service (\texttt{ai-inference}).
+\item \textbf{Zero-drift inference serving}: models are exported as TorchScript artefacts paired with a frozen \texttt{preprocessing.json} manifest, achieving $\max \Delta = 4.31\times 10^{-6}$ Dice parity against direct notebook/FastAPI execution.
+\item \textbf{Reliable event-driven choreography}: transactional outbox tables with scheduled relay, idempotent consumers (\texttt{processed\_event}), and a dead-letter exchange (\texttt{medvision.dlx}) guarantee eventual consistency across examination states.
+\item \textbf{Fault-tolerant AI integration}: Resilience4j circuit breaker, bulkhead isolation and a 10\,s time limiter protect the platform when \texttt{ai-inference} fails, cleanly restoring exam state and enabling one-click retry.
+\item \textbf{Comprehensive verification}: 24 unit/integration tests, a 41/41 automated end-to-end (E2E) suite, k6 concurrent load testing, and full Prometheus/Grafana/Zipkin observability.
+\end{enumerate}
+
+The remainder of the paper is organised as follows. Section~\ref{sec:arch} details the microservices architecture, bounded contexts and technology stack. Section~\ref{sec:workflows} presents the BPMN processes, sequence flows, outbox reliability and Resilience4j fault handling. Section~\ref{sec:eval} reports the 41/41 E2E verification, k6 load-test results and observability findings. Section~\ref{sec:discussion} discusses architectural trade-offs and limitations, and Section~\ref{sec:conclusion} concludes.
+
+% ---------------------------------------------------------------------
+\section{System Architecture and Bounded Contexts}
+\label{sec:arch}
+% ---------------------------------------------------------------------
+
+\subsection{Domain-Driven Design decomposition}
+Following Domain-Driven Design (DDD) principles, MedVision Smart partitions the clinical-reading workflow into three core business bounded contexts and two supporting technical contexts (Table~\ref{tab:services}, Fig.~\ref{fig:arch}):
+\begin{itemize}
+\item \textbf{\texttt{exam-image-service} (:8081)}: manages examination metadata, magic-byte MIME validation, SHA-256 deduplication, MinIO image storage, BUSI batch imports with ground-truth reference masks, and the examination state machine (\texttt{IMPORTED} $\to$ \texttt{SEGMENTING} $\to$ \texttt{SEGMENTED} $\to$ \texttt{IN\_REVIEW} $\to$ \texttt{VALIDATED}/\texttt{REJECTED}).
+\item \textbf{\texttt{segmentation-service} (:8082)}: orchestrates comparative inference across U-Net~\cite{ronneberger2015unet} and U-Net++~\cite{zhou2018unetpp}, stores predicted masks in MinIO, computes lesion surface, connected components, Dice/IoU against reference masks (when available), inter-model Dice agreement, and aggregates human/model acceptance statistics (\texttt{ModelFeedbackStat}).
+\item \textbf{\texttt{mask-review-service} (:8083)}: manages the radiologist review queue, optimistic-locking task claiming (\texttt{@Version}), brush-corrected mask uploads, mandatory rejection comments, and immutable audit logs (\texttt{ReviewAuditEntry}).
+\item \textbf{\texttt{ai-inference} (:8000)}: stateless Python FastAPI service loading read-only TorchScript weights (\texttt{unet.torchscript.pt}, \texttt{unetpp.torchscript.pt}) and \texttt{preprocessing.json}.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{MedVision Smart microservices, bounded contexts and owned persistence stores.}
+\label{tab:services}
+\resizebox{\textwidth}{!}{\tabServices}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figs/01_architecture_globale.png}
+\caption{Global microservices architecture of MedVision Smart, showing actors, OIDC security, Spring Cloud infrastructure, business services, Python AI inference, RabbitMQ event bus, per-service PostgreSQL/MinIO storage, and observability.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Internal layered architecture and shared library}
+All three Spring Boot services share a uniform four-layer internal structure (\texttt{web}, \texttt{dto}, \texttt{service}, \texttt{repository}/\texttt{entity}, \texttt{client}, \texttt{messaging}) backed by a common Maven module, \texttt{medvision-common} (Fig.~\ref{fig:internal}). This shared library standardises RFC~7807 \texttt{ProblemDetail} exception handling (\texttt{GlobalExceptionHandler}), transactional outbox persistence (\texttt{OutboxWriter}, \texttt{OutboxRelay}), consumer idempotency (\texttt{Idempotency}), MinIO presigned-URL helpers (\texttt{MinioStorage}), and deterministic mask metrics (\texttt{MaskUtils}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{figs/architecture_interne.png}
+\caption{Internal layered architecture of \texttt{segmentation-service} and shared components from \texttt{medvision-common}.}
+\label{fig:internal}
+\end{figure*}
+
+\subsection{Technology stack and Docker Compose deployment}
+Table~\ref{tab:stack} summarises the technology stack, and Fig.~\ref{fig:deploy} illustrates the 15-container Docker Compose topology. Only \texttt{medvision-web} (:5173), \texttt{api-gateway} (:8080), \texttt{keycloak} (:8180) and \texttt{grafana} (:3000) are exposed externally; all business services, PostgreSQL~17 databases, MinIO, RabbitMQ, Prometheus and Zipkin communicate over the isolated internal bridge network \texttt{medvision-net}. Full container resource limits and healthchecks are listed in Appendix~\ref{app:containers}.
+
+\begin{table*}[t]
+\centering
+\caption{Technology stack of the MedVision Smart platform.}
+\label{tab:stack}
+\resizebox{\textwidth}{!}{\tabStack}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figs/02_deploiement_docker.png}
+\caption{15-container Docker Compose deployment topology separating public ports from the internal \texttt{medvision-net} network.}
+\label{fig:deploy}
+\end{figure*}
+
+\subsection{Security and data privacy}
+Authentication is delegated to Keycloak~26 (\texttt{medvision} realm) using OIDC Authorization Code + PKCE. The React front-end attaches a Bearer JWT to every API request; \texttt{api-gateway} validates signatures via JWKS and relays tokens downstream. Four roles (\texttt{OPERATEUR}, \texttt{RADIOLOGUE}, \texttt{DATA\_SCIENTIST}, \texttt{ADMIN}) are enforced at method level (\texttt{@PreAuthorize}), while \texttt{/internal/**} endpoints are blocked at the gateway (Appendix~\ref{app:api_events}). No patient-identifying data is stored (pseudonymous codes only), and all medical images and masks are served exclusively via short-lived ($\le 5$\,min) MinIO presigned URLs.
+
+% ---------------------------------------------------------------------
+\section{Core Workflows, Messaging and Resilience}
+\label{sec:workflows}
+% ---------------------------------------------------------------------
+
+Table~\ref{tab:comms} summarises all synchronous and asynchronous inter-service communication patterns across the platform.
+
+\begin{table*}[t]
+\centering
+\caption{Inter-service communication matrix (synchronous REST/Feign and asynchronous RabbitMQ outbox).}
+\label{tab:comms}
+\resizebox{\textwidth}{!}{\tabComms}
+\end{table*}
+
+\subsection{P1: Examination import and transactional outbox}
+Figures~\ref{fig:p1} and~\ref{fig:sd1} illustrate the examination import workflow. Upon multipart upload, \texttt{exam-image-service} validates real MIME signatures, size ($\le 10$\,MB) and SHA-256 hash uniqueness (returning HTTP~409 on duplicates). Within a single ACID transaction, it persists the \texttt{Exam} (\texttt{IMPORTED}), \texttt{ExamImage}, \texttt{ExamStatusHistory}, and an \texttt{OutboxEvent} (\texttt{exam.imported}). Every 500\,ms, \texttt{OutboxRelay} publishes pending events to the RabbitMQ topic exchange \texttt{medvision.events}, guaranteeing at-least-once delivery without distributed two-phase commit.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figs/P1_import_examen.png}
+\caption{BPMN 2.0 process P1: Examination import with MIME/SHA-256 validation, MinIO storage and outbox event publication.}
+\label{fig:p1}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figs/seq_1_import.png}
+\caption{Sequence diagram SD1: Synchronous upload and asynchronous \texttt{exam.imported} propagation.}
+\label{fig:sd1}
+\end{figure*}
+
+\subsection{P2: Comparative segmentation and priority triage}
+Figures~\ref{fig:p2} and~\ref{fig:sd2} show comparative segmentation. \texttt{segmentation-service} retrieves the image location via OpenFeign from \texttt{exam-image-service}, downloads the scan from MinIO, and invokes \texttt{ai-inference} sequentially for \texttt{UNET} and \texttt{UNETPP}. After storing both binary masks in MinIO, it computes inter-model Dice agreement. When \texttt{segmentation.completed} is consumed by \texttt{mask-review-service}, any case with $\text{interModelDice} < 0.70$ is automatically assigned \texttt{HIGH} priority in the radiologist queue.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figs/P2_segmentation_comparative.png}
+\caption{BPMN 2.0 process P2: Comparative U-Net / U-Net++ segmentation and parallel notification.}
+\label{fig:p2}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figs/seq_2_segmentation.png}
+\caption{Sequence diagram SD2: Orchestration between \texttt{segmentation-service}, \texttt{ai-inference}, MinIO and RabbitMQ.}
+\label{fig:sd2}
+\end{figure*}
+
+\subsection{P3: Expert human-in-the-loop review}
+Figures~\ref{fig:p3} and~\ref{fig:sd3} detail the radiologist review workflow. Claiming a task uses optimistic locking (\texttt{WHERE version = v}) to prevent concurrent edits (HTTP~409 on conflict). In the OHIF-inspired React viewer, the radiologist inspects U-Net (green) and U-Net++ (orange) overlays and either validates one model, edits the mask with a brush/eraser tool (\texttt{CORRECTED}), or rejects both with a mandatory comment (\texttt{REJECTED}). Publishing \texttt{review.completed} updates both the examination status and \texttt{ModelFeedbackStat} acceptance rates.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figs/P3_revue_experte.png}
+\caption{BPMN 2.0 process P3: Expert mask review, optional brush correction and feedback aggregation.}
+\label{fig:p3}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figs/seq_3_revue.png}
+\caption{Sequence diagram SD3: Claiming, presigned mask loading, decision persistence and audit logging.}
+\label{fig:sd3}
+\end{figure*}
+
+\subsection{Resilience: Circuit breaker and failure recovery}
+Because \texttt{ai-inference} performs CPU-bound tensor execution, \texttt{segmentation-service} protects all \texttt{POST /predict} calls with a Resilience4j \texttt{CircuitBreaker} (50\% failure threshold over 20 calls, 30\,s open state), \texttt{Bulkhead}, and a 10\,s \texttt{TimeLimiter} (Fig.~\ref{fig:sd4}). When \texttt{ai-inference} is unreachable or times out, the fallback marks the job \texttt{FAILED} (\texttt{AI\_UNAVAILABLE}), returns HTTP~503 \texttt{ProblemDetail} to the UI, and emits \texttt{segmentation.failed} so \texttt{exam-image-service} restores the examination's prior status. Once \texttt{ai-inference} recovers, the user can retry via \texttt{POST /api/predictions/\{id\}/retry}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figs/seq_4_panne_ia.png}
+\caption{Sequence diagram SD4: Resilience4j circuit breaker opening on AI failure, status restoration and half-open recovery.}
+\label{fig:sd4}
+\end{figure*}
+
+% ---------------------------------------------------------------------
+\section{Verification, Load Testing and Observability}
+\label{sec:eval}
+% ---------------------------------------------------------------------
+
+\subsection{Automated end-to-end (E2E) suite: 41/41 checks}
+Beyond 24 Maven unit/integration tests (\texttt{mvn verify}) and GitHub Actions CI (5 jobs), the live 15-container stack was verified with \texttt{e2e\_platform.py} (Table~\ref{tab:e2e}). All \textbf{41/41} controls passed, confirming RBAC enforcement (401/403), duplicate/MIME rejection, byte-for-byte MinIO presigned URL fidelity across six BUSI scans, exact Dice parity ($\max \Delta = 4.31\times 10^{-6}$ across 8 masks) against direct FastAPI calls, full audit trails (\texttt{CREATED} $\to$ \texttt{CLAIMED} $\to$ \texttt{DECIDED}), and 6/6 circuit-breaker 503 + recovery checks.
+
+\begin{table*}[t]
+\centering
+\caption{Summary of the 41/41 automated end-to-end verification suite on the live Docker Compose stack.}
+\label{tab:e2e}
+\resizebox{\textwidth}{!}{\tabEtoE}
+\end{table*}
+
+\subsection{Latency and k6 concurrent load testing}
+Table~\ref{tab:latency} reports latency measurements across single-user E2E and k6 concurrent load regimes. Single-user gateway latency is 437\,ms (p50) / 659\,ms (p95), meeting the $<2$\,s interactive requirement. Under k6 load, read endpoints maintain 247\,ms p95, while 10 concurrent dual-model segmentations on a single CPU \texttt{ai-inference} replica yield 2,600\,ms p95 with 0\% errors (4,607\,ms p95 in the 20-call E2E dual-model burst).
+
+\begin{table*}[t]
+\centering
+\caption{End-to-end and k6 concurrent load latency measurements (0\% error rate across all regimes).}
+\label{tab:latency}
+\resizebox{\textwidth}{!}{\tabLatency}
+\end{table*}
+
+\subsection{Observability}
+Every Spring Boot service exposes \texttt{/actuator/prometheus} and \texttt{ai-inference} exposes \texttt{/metrics}, scraped by Prometheus and visualised on an 8-panel Grafana dashboard (HTTP throughput, p95 latency, JVM memory, Resilience4j circuit-breaker state transitions, and RabbitMQ queue depth). Distributed \texttt{traceId} spans are exported to Zipkin (:9411) across Gateway, Feign and RabbitMQ boundaries.
+
+% ---------------------------------------------------------------------
+\section{Discussion and Limitations}
+\label{sec:discussion}
+% ---------------------------------------------------------------------
+
+\paragraph{Architectural trade-offs} Separating \texttt{ai-inference} in Python FastAPI from the Java~21 Spring Boot domain services avoids JNI/DJL coupling and lets data scientists update TorchScript models without recompiling Java code. Using a transactional outbox rather than distributed XA transactions keeps each PostgreSQL~17 database autonomous while preserving eventual consistency.
+
+\paragraph{Identified bottlenecks and limitations} (i) \emph{CPU inference concurrency}: a single \texttt{ai-inference} CPU replica reaches 2.6\,s p95 at 10 concurrent users; horizontal scaling behind Eureka/Gateway or GPU acceleration is required for higher concurrency. (ii) \emph{Keycloak theme caching}: in development mode without static theme caching, initial cold-start browser loads experienced occasional stalled asset requests on Docker Windows, mitigated by enabling \texttt{--spi-theme-cache-themes=true}. (iii) \emph{Clinical scope}: the platform stores pseudonymous metadata only and is a research/educational prototype without clinical certification.
+
+% ---------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+% ---------------------------------------------------------------------
+
+We presented the microservices architecture, event-driven choreography and resilience engineering of \textbf{MedVision Smart}. By combining Domain-Driven Design Spring Boot~3.5 services, TorchScript serving with frozen preprocessing manifests, transactional outbox messaging over RabbitMQ, Keycloak OIDC/RBAC security and Resilience4j fault isolation, the 15-container platform passes 41/41 automated E2E controls and sustains concurrent k6 load with zero errors while keeping radiologists in full control of every segmentation decision.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Nouha El Behja}: Conceptualization, Software, Validation, Writing—review and editing. \textbf{Mohamed Hamza Ibntalib}: Architecture, Software, Validation, Writing—review and editing. \textbf{Ali Mahraoui}: Architecture, Software, DevOps, Verification, Writing—original draft.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data and code availability}
+All Spring Boot microservices, FastAPI inference service, React front-end, Docker Compose manifests, k6 scripts, and the 41-check E2E suite are available in the MedVision Smart repository.
+
+\section*{Acknowledgements}
+The authors thank Pr.\ Lachgar and Pr.\ Oudghiri at École Marocaine des Sciences de l'Ingénieur (EMSI) for their supervision and architectural reviews throughout the SAI-3 project.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\appendix
+\input{appendix_containers}
+\input{appendix_api_events}
+
+\end{document}

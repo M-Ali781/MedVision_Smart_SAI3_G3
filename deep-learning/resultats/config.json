@@ -1,0 +1,40 @@
+{
+  "profil": "standard",
+  "seed": 42,
+  "size": 128,
+  "batch": 16,
+  "tune_epochs": 5,
+  "final_epochs": 35,
+  "yolo_final_epochs": 35,
+  "patience": 8,
+  "rf_trees": 60,
+  "rf_pixels": 160,
+  "threads": 8,
+  "device": "cpu",
+  "python": "3.10.0",
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "torch": "2.14.1+cpu",
+  "sklearn": "1.7.2",
+  "opencv": "5.0.0",
+  "platform": "Windows-10-10.0.22631-SP0",
+  "gpu": null,
+  "images_brutes": 780,
+  "images_conservees": 780,
+  "groupes": 589,
+  "groupes_empreinte16": 764,
+  "aretes_doublons": {
+    "empreinte16": 16,
+    "hamming": 228,
+    "ncc": 11
+  },
+  "ultralytics": "8.4.191",
+  "modele_retenu_validation": "U-Net",
+  "divergence": {
+    "rho_accord_dice": 0.7697206464001056,
+    "p": 2.712175042831318e-14,
+    "lesions_accord_inf_05": 15,
+    "lesions": 67,
+    "unetpp_meilleur": 4
+  }
+}

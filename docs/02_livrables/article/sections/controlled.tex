@@ -1,0 +1,40 @@
+\section{Controlled CPU Study}\label{sec:controlled}
+
+\subsection{Protocol}
+The grouped split remains fixed. Inputs are resized with preserved proportions and padded. Predictions are restored to their original size before evaluation. The reference is a U-Net++ with eight initial filters, a $128\times128$ input and BCE plus Dice. It is trained for up to 40 epochs with a patience of 10 and a minimum of 20 epochs. Threshold and region area are calibrated on validation by maximizing mean Dice across all images, with a score of 1 for an empty prediction on a normal image. We also report HD95 in original pixels~\cite{taha2015metrics}. U-Net at a similar parameter count, the reference U-Net++, and the proposed ARA configuration use seeds 42, 43 and 44. The remaining configurations in the tables use seed 42. Paired Dice differences are averaged over common seeds and bootstrapped over groups of near-duplicates. We report Holm-adjusted Wilcoxon $p$ values for the available comparisons.
+
+\subsection{Risk-aware objective}
+ARA-U-Net++ combines three components. The adaptive Tversky term~\cite{salehi2017tversky} weights false negatives by $\beta_i=0.5+0.3e^{-r_i/\tau}$, where $r_i$ is the relative lesion area, with $\alpha_i=1-\beta_i$. On normal images the hard-negative term penalizes the $K$ fraction of pixels with the highest logits~\cite{shrivastava2016ohem}. A classification head predicts lesion presence from pooled encoder features. The loss adds these terms to BCE, with $\tau=0.05$, $K=0.05$, hard-negative weight $\lambda=1$, and classification weight $\mu=0.5$.
+
+\begin{table*}[t]
+\centering
+\caption{Selected controlled results after calibration. Values with $\pm$ are seed mean and sample standard deviation. The small-lesion group uses a surface cutoff set on training. Dashes indicate an unavailable result.}
+\label{tab:controlled}
+\resizebox{\textwidth}{!}{\tabControlled}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Ablation of the risk-aware objective. A, B and C change one component relative to BCE plus fixed Tversky.}
+\label{tab:ablation}
+\resizebox{\textwidth}{!}{\tabAblation}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Paired Dice differences. Dashes indicate a missing comparison.}
+\label{tab:paired-controlled}
+\tabPairedControlled
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig_controlled}
+\caption{Threshold sweep on test for three configurations (left) and the operating points selected on validation (right). Bars show sample standard deviations across seeds where available. The sweep is descriptive.}
+\label{fig:controlled}
+\end{figure*}
+
+\subsection{Results}
+The capacity-matched comparison gives a U-Net++ minus U-Net Dice difference of $-0.002$ (95\% CI $[-0.023,0.024]$). At seed 42, inputs of 96 and 128 pixels reach Dice scores of 0.694 and 0.682. The ResNet34/ImageNet results combine a change in encoder capacity with pre-training. YOLO11n-seg with COCO initialization reaches a Dice of 0.700 versus 0.623 for random initialization. It raises zero alarms on 14 normal images and has 85.1\% image sensitivity, based on one seed. Tables~\ref{tab:controlled} and~\ref{tab:paired-controlled} report the contrasts.
+
+The full risk-aware configuration reduces the false-alarm rate from 54.8\% to 16.7\% and image sensitivity from 97.5\% to 88.6\%. Its paired Dice difference relative to U-Net++ is $-0.118$ (95\% CI $[-0.178,-0.065]$). Dice for small lesions falls from 0.695 to 0.591. In the ablation, hard-negative mining alone reduces false alarms to 28.6\%, with a Dice of 0.485 (Table~\ref{tab:ablation}). A longer run of the full method increases seed-42 Dice from 0.568 to 0.635. A reference trained with the same longer budget remains pending. Figure~\ref{fig:controlled} shows the trade-off over operating points.

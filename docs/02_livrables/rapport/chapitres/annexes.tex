@@ -1,0 +1,24 @@
+\chapter{Annexes}
+
+\section{Arborescence du dépôt}
+\begin{lstlisting}
+deep-learning/   notebook exécuté, résultats, modèles exportés
+jee/             medvision-platform (Spring Boot), ai-inference (FastAPI),
+                 medvision-web (React), e2e (tests REST et charge)
+docs/            01_conception : Sprint 1 et Sprint 2 (PDF, sources UML, BPMN, SQL)
+                 02_livrables  : rapports, présentation, article
+\end{lstlisting}
+
+\section{Reproduire les résultats}
+\begin{enumerate}
+  \item Installer Python 3.10--3.12 puis \texttt{pip install -r deep-learning/requirements.txt}.
+  \item Ouvrir \texttt{MedVision\_Etape1\_SAI3.ipynb} et exécuter toutes les cellules (environ deux heures sur CPU), ou lancer \texttt{python executer\_notebook.py standard}.
+  \item Lancer \texttt{python deep-learning/exporter\_resultats.py} : les tableaux et figures de ce rapport sont régénérés.
+\end{enumerate}
+
+\section{Figures complémentaires}
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/05_confusion_pixel.png}{\linewidth}{Figure produite par le notebook}
+\caption{Matrices de confusion pixel (test, normalisées par ligne)}
+\end{figure}

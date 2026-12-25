@@ -1,0 +1,13 @@
+\chapter*{Conclusion et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion et perspectives}
+\markboth{Conclusion et perspectives}{}
+
+Ce projet avait deux objectifs : comparer des méthodes de segmentation des lésions en échographie mammaire, dont U-Net et U-Net++, et les intégrer dans une plateforme microservices où un expert contrôle chaque masque.
+
+\paragraph{Deep Learning.} U-Net obtient le meilleur score de validation de l'étape~1 et un Dice de test de 0,695. À capacité comparable et avec trois graines, les scores de U-Net et de U-Net++ sont proches. ARA-U-Net++ diminue le taux de fausses alarmes de 54,8~\% à 16,7~\%. Cette baisse s'accompagne d'une réduction de la sensibilité de 97,5~\% à 88,6~\%. La plateforme conserve les deux modèles de l'étape~1.
+
+\paragraph{Plateforme.} L'architecture conçue pendant les sprints 1 et 2 est implémentée : trois services métier Spring Boot, une passerelle, un service d'inférence FastAPI et une interface React. Les deux réseaux sont appelés par une API REST, leurs masques sont comparés et un radiologue accepte, corrige ou rejette le résultat. Si le service d'IA tombe en panne, la demande échoue proprement et peut être relancée. Les tests unitaires et le scénario de bout en bout du chapitre~\ref{ch:validation} vérifient ces comportements.
+
+\paragraph{Limites.} L'étude utilise une seule base et un seul découpage. Le test comprend \resNTestNormal{} images normales. BUSI ne permet pas de garantir la séparation par patiente. La plupart des essais complémentaires utilisent une seule graine. La plateforme est un prototype de segmentation et de revue des masques, sans validation clinique.
+
+\paragraph{Perspectives.} La première suite est un entraînement sur GPU, avec une résolution plus élevée, des réseaux plus larges et plusieurs graines. Viennent ensuite l'évaluation sur une autre base d'échographies mammaires, l'utilisation des masques corrigés par les radiologues pour le réentraînement, et plusieurs instances du service d'inférence pour tenir la charge.

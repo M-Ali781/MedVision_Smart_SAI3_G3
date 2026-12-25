@@ -1,0 +1,35 @@
+% =====================================================================
+%  appendix_containers.tex — Appendix A: 15-container Docker Compose & ports
+% =====================================================================
+
+\section{Docker Compose topology and resource allocation}
+\label{app:containers}
+
+Table~\ref{tab:app_containers} details the 15-container Docker Compose stack defined in \texttt{jee/medvision-platform/docker-compose.yml}, including memory limits, internal/external ports and healthchecks.
+
+\begin{table*}[t]
+\centering
+\caption{MedVision Smart 15-container Docker Compose deployment specification.}
+\label{tab:app_containers}
+\begin{tabular}{llccc}
+\toprule
+Container & Image / Build & Exposed Port & Memory Limit & Healthcheck \\
+\midrule
+\texttt{medvision-web} & React + Nginx (\texttt{medvision-web/Dockerfile}) & 5173 & -- & HTTP 200 \\
+\texttt{api-gateway} & Spring Boot (\texttt{spring.Dockerfile}) & 8080 & 420\,MB & \texttt{/actuator/health} \\
+\texttt{keycloak} & \texttt{quay.io/keycloak/keycloak:26.0} & 8180 & 900\,MB & \texttt{/health/ready} \\
+\texttt{discovery-service} & Spring Cloud Eureka & 8761 & 420\,MB & \texttt{/actuator/health} \\
+\texttt{config-service} & Spring Cloud Config & 8888 & 420\,MB & \texttt{/actuator/health} \\
+\texttt{exam-image-service} & Spring Boot 3.5 / Java 21 & 8081 (internal) & 420\,MB & \texttt{/actuator/health} \\
+\texttt{segmentation-service} & Spring Boot 3.5 / Java 21 & 8082 (internal) & 420\,MB & \texttt{/actuator/health} \\
+\texttt{mask-review-service} & Spring Boot 3.5 / Java 21 & 8083 (internal) & 420\,MB & \texttt{/actuator/health} \\
+\texttt{ai-inference} & Python FastAPI + PyTorch & 8000 (internal) & -- & \texttt{GET /health} \\
+\texttt{postgres} & \texttt{postgres:17} (4 databases) & 5432 (internal) & 512\,MB & \texttt{pg\_isready} \\
+\texttt{minio} & \texttt{pgsty/silo:latest} (S3) & 9000 / 9001 & 300\,MB & \texttt{/minio/health/live} \\
+\texttt{rabbitmq} & \texttt{rabbitmq:3.13-management-alpine} & 15672 (5672 int.) & 400\,MB & \texttt{rabbitmq-diagnostics ping} \\
+\texttt{prometheus} & Prometheus & 9090 & -- & \texttt{/-/healthy} \\
+\texttt{grafana} & Grafana (8-panel dashboard) & 3000 & -- & \texttt{/api/health} \\
+\texttt{zipkin} & Zipkin & 9411 & -- & \texttt{/health} \\
+\bottomrule
+\end{tabular}
+\end{table*}

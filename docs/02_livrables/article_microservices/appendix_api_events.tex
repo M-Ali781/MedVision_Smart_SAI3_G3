@@ -1,0 +1,44 @@
+% =====================================================================
+%  appendix_api_events.tex — Appendix B: REST endpoints, RBAC & Events
+% =====================================================================
+
+\section{REST API surface, RBAC matrix and domain events}
+\label{app:api_events}
+
+Table~\ref{tab:app_rbac} summarises the role-based access control (RBAC) rules enforced at both \texttt{api-gateway} and Spring Security method level (\texttt{@PreAuthorize}), and Table~\ref{tab:app_events} lists the asynchronous RabbitMQ domain events relayed via the transactional outbox pattern.
+
+\begin{table*}[t]
+\centering
+\caption{REST endpoints and RBAC authorisation matrix across the four Keycloak roles.}
+\label{tab:app_rbac}
+\begin{tabular}{lll}
+\toprule
+Endpoint & Service & Authorised Roles \\
+\midrule
+\texttt{POST /api/exams}, \texttt{GET /api/exams/**} & \texttt{exam-image-service} & \texttt{OPERATEUR}, \texttt{RADIOLOGUE}, \texttt{DATA\_SCIENTIST}, \texttt{ADMIN} \\
+\texttt{POST /api/data/import} & \texttt{exam-image-service} & \texttt{DATA\_SCIENTIST}, \texttt{ADMIN} \\
+\texttt{DELETE /api/exams/\{id\}} & \texttt{exam-image-service} & \texttt{ADMIN} only (403 for others) \\
+\texttt{POST /api/predictions}, \texttt{POST /api/predictions/\{id\}/retry} & \texttt{segmentation-service} & \texttt{OPERATEUR}, \texttt{RADIOLOGUE}, \texttt{DATA\_SCIENTIST}, \texttt{ADMIN} \\
+\texttt{GET /api/models/**} & \texttt{segmentation-service} & \texttt{OPERATEUR}, \texttt{RADIOLOGUE}, \texttt{DATA\_SCIENTIST}, \texttt{ADMIN} \\
+\texttt{GET /api/reviews/**}, \texttt{POST /api/reviews/\{id\}/claim|decision} & \texttt{mask-review-service} & \texttt{RADIOLOGUE} (403 for \texttt{OPERATEUR}) \\
+\texttt{/internal/**} & All business services & Blocked externally by \texttt{api-gateway} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Asynchronous domain events on topic exchange \texttt{medvision.events} (with \texttt{medvision.dlx}).}
+\label{tab:app_events}
+\begin{tabular}{llll}
+\toprule
+Routing Key & Producer & Consumers & State Transition / Side Effect \\
+\midrule
+\texttt{exam.imported} & \texttt{exam-image-service} & \texttt{segmentation-service} & Triggers automatic segmentation if \texttt{autoSegment=true} \\
+\texttt{segmentation.requested} & \texttt{segmentation-service} & \texttt{exam-image-service} & Exam transitions \texttt{IMPORTED} $\to$ \texttt{SEGMENTING} \\
+\texttt{segmentation.completed} & \texttt{segmentation-service} & \texttt{exam-image-service}, \texttt{mask-review-service} & Exam $\to$ \texttt{IN\_REVIEW}; creates \texttt{ReviewTask} (HIGH if Dice $<0.70$) \\
+\texttt{segmentation.failed} & \texttt{segmentation-service} & \texttt{exam-image-service} & Restores previous exam status; job marked \texttt{FAILED} \\
+\texttt{review.completed} & \texttt{mask-review-service} & \texttt{exam-image-service}, \texttt{segmentation-service} & Exam $\to$ \texttt{VALIDATED} or \texttt{REJECTED}; updates \texttt{ModelFeedbackStat} \\
+\bottomrule
+\end{tabular}
+\end{table*}

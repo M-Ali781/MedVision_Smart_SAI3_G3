@@ -1,0 +1,55 @@
+{
+  "dataset": "BUSI",
+  "size": 128,
+  "channels": "RGB",
+  "normalisation": "pixel / 255",
+  "resize": "bilinear (image) / INTER_AREA puis seuil 0.5 (masque)",
+  "seuil": 0.5,
+  "sortie": "logits -> sigmoid -> masque binaire",
+  "seed": 42,
+  "profil": "standard",
+  "modeles": {
+    "unet": {
+      "nom": "U-Net",
+      "fichier": "unet.torchscript.pt",
+      "version": "unet-20261212",
+      "hyperparametres": {
+        "lr": 0.001,
+        "base": 16,
+        "loss": "bce_dice"
+      },
+      "dice_test": 0.6947314523798288,
+      "iou_test": 0.60306171393534,
+      "latence_ms_cpu": 12.055524999595946,
+      "parametres_M": 0.482737
+    },
+    "unetpp": {
+      "nom": "U-Net++",
+      "fichier": "unetpp.torchscript.pt",
+      "version": "unetpp-20261212",
+      "hyperparametres": {
+        "lr": 0.001,
+        "base": 16,
+        "loss": "bce_dice"
+      },
+      "dice_test": 0.6473321975432803,
+      "iou_test": 0.546159103933259,
+      "latence_ms_cpu": 21.079362500131538,
+      "parametres_M": 0.552945
+    },
+    "cnn_simple": {
+      "nom": "CNN simple",
+      "fichier": "cnn_simple.torchscript.pt",
+      "version": "cnn_simple-20261212",
+      "hyperparametres": {
+        "lr": 0.001,
+        "base": 16,
+        "loss": "bce_dice"
+      },
+      "dice_test": 0.5273724858162168,
+      "iou_test": 0.3888038716275964,
+      "latence_ms_cpu": 4.936087500330662,
+      "parametres_M": 0.046849
+    }
+  }
+}

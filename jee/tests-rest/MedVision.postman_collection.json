@@ -1,0 +1,849 @@
+{
+  "info": {
+    "name": "MedVision Smart — tests REST",
+    "description": "Exécuter les dossiers dans l’ordre. Plateforme démarrée avec docker compose up. Les comptes sont ceux du realm de démonstration.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Authentification (Keycloak)",
+      "item": [
+        {
+          "name": "Jeton operateur1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_operateur1', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak}}/realms/medvision/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "medvision-cli"
+                },
+                {
+                  "key": "username",
+                  "value": "operateur1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Jeton radiologue1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_radiologue1', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak}}/realms/medvision/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "medvision-cli"
+                },
+                {
+                  "key": "username",
+                  "value": "radiologue1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Jeton datascientist1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_datascientist1', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak}}/realms/medvision/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "medvision-cli"
+                },
+                {
+                  "key": "username",
+                  "value": "datascientist1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Jeton admin1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_admin1', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak}}/realms/medvision/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "medvision-cli"
+                },
+                {
+                  "key": "username",
+                  "value": "admin1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Sécurité",
+      "item": [
+        {
+          "name": "Sans jeton : 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/exams",
+            "description": ""
+          }
+        },
+        {
+          "name": "Rôle insuffisant : 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/reviews",
+            "description": ""
+          }
+        },
+        {
+          "name": "Chemin interne refusé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refusé', () => pm.expect(pm.response.code).to.be.oneOf([401,403,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin1}}"
+              }
+            ],
+            "url": "{{gateway}}/internal/exams/x/image-location",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. exam-image-service",
+      "item": [
+        {
+          "name": "Importer un examen : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 201', () => pm.response.to.have.status(201));",
+                  "pm.test('statut IMPORTED', () => pm.expect(pm.response.json().status).to.eql('IMPORTED'));",
+                  "pm.collectionVariables.set('examId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/exams",
+            "description": "Choisir une image PNG ou JPEG dans le champ file.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "metadata",
+                  "value": "{\"pseudoPatientCode\": \"P-9101\", \"acquisitionDate\": \"2026-11-20\", \"referenceCategory\": \"BENIGN\", \"autoSegment\": false}",
+                  "type": "text",
+                  "contentType": "application/json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Champ identifiant refusé : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/exams",
+            "description": "Même image ; le champ patientName est inconnu du contrat.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "metadata",
+                  "value": "{\"pseudoPatientCode\": \"P-9101\", \"acquisitionDate\": \"2026-11-20\", \"referenceCategory\": \"BENIGN\", \"autoSegment\": false, \"patientName\": \"X\"}",
+                  "type": "text",
+                  "contentType": "application/json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Importer un lot BUSI : 202",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 202', () => pm.response.to.have.status(202));",
+                  "pm.test('rapport', () => pm.expect(pm.response.json()).to.have.property('imported'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_datascientist1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/data/import",
+            "description": "Archive ZIP au format BUSI (benign/, malignant/, normal/).",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archive",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lister les examens : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('page', () => pm.expect(pm.response.json().content).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/exams?page=0&size=20",
+            "description": ""
+          }
+        },
+        {
+          "name": "Lire un examen : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/exams/{{examId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Contrat commun /api/observations/{id} : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('même examen', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('examId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/observations/{{examId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Historique de l’examen : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/exams/{{examId}}/history",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. segmentation-service",
+      "item": [
+        {
+          "name": "Segmenter avec U-Net et U-Net++ : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('deux résultats', () => pm.expect(j.results.length).to.eql(2));",
+                  "pm.test('Dice inter-modèles', () => pm.expect(j.interModelDice).to.be.within(0, 1));",
+                  "pm.collectionVariables.set('predictionId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/predictions",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"examId\": \"{{examId}}\",\n  \"models\": [\n    \"UNET\",\n    \"UNETPP\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Lire une prédiction : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/predictions/{{predictionId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "URL du masque U-Net++ : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('url', () => pm.expect(pm.response.json().url).to.include('http'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/predictions/{{predictionId}}/masks/UNETPP/url",
+            "description": ""
+          }
+        },
+        {
+          "name": "Examen inconnu : 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/predictions",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"examId\": \"00000000-0000-0000-0000-000000000000\",\n  \"models\": [\n    \"UNET\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Catalogue des modèles : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/models",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. mask-review-service",
+      "item": [
+        {
+          "name": "File de revue : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().content[0];",
+                  "pm.test('tâche créée par événement', () => pm.expect(t).to.be.an('object'));",
+                  "if (t) pm.collectionVariables.set('reviewId', t.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_radiologue1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/reviews?examId={{examId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Prendre en charge : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('reviewVersion', pm.response.json().task.version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_radiologue1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/reviews/{{reviewId}}/claim",
+            "description": ""
+          }
+        },
+        {
+          "name": "Valider le masque U-Net++ : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_radiologue1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/reviews/{{reviewId}}/decision",
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "decision",
+                  "type": "text",
+                  "contentType": "application/json",
+                  "value": "{\"decision\":\"VALIDATED\",\"chosenModel\":\"UNETPP\",\"comment\":\"contour correct\",\"version\":{{reviewVersion}}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Journal d’audit : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CREATED, CLAIMED, DECIDED', () => pm.expect(pm.response.json().map(x => x.action)).to.eql(['CREATED','CLAIMED','DECIDED']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_radiologue1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/reviews/{{reviewId}}/history",
+            "description": ""
+          }
+        },
+        {
+          "name": "Examen VALIDATED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('VALIDATED', () => pm.expect(pm.response.json().status).to.eql('VALIDATED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operateur1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/exams/{{examId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Statistiques de revue : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin1}}"
+              }
+            ],
+            "url": "{{gateway}}/api/reviews/stats",
+            "description": ""
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "keycloak",
+      "value": "http://localhost:8180"
+    },
+    {
+      "key": "password",
+      "value": "Demo!2026"
+    },
+    {
+      "key": "examId",
+      "value": ""
+    },
+    {
+      "key": "predictionId",
+      "value": ""
+    },
+    {
+      "key": "reviewId",
+      "value": ""
+    },
+    {
+      "key": "reviewVersion",
+      "value": "0"
+    },
+    {
+      "key": "token_operateur1",
+      "value": ""
+    },
+    {
+      "key": "token_radiologue1",
+      "value": ""
+    },
+    {
+      "key": "token_datascientist1",
+      "value": ""
+    },
+    {
+      "key": "token_admin1",
+      "value": ""
+    }
+  ]
+}

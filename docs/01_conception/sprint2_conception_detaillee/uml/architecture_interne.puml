@@ -1,0 +1,62 @@
+@startuml architecture_interne
+' Architecture interne type d'un microservice (T2.14) — exemple segmentation-service
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+title Architecture interne — segmentation-service
+
+package "web" {
+  class PredictionController <<RestController>>
+  class PredictionMapper
+}
+package "dto" {
+  class PredictionRequest <<record>>
+  class PredictionResponse <<record>>
+}
+package "service" {
+  class SegmentationService <<Service>>
+}
+package "repository" {
+  interface JobRepository <<JpaRepository>>
+  interface ResultRepository <<JpaRepository>>
+  interface FeedbackRepository <<JpaRepository>>
+}
+package "entity" {
+  class SegmentationJob <<Entity>>
+  class SegmentationResult <<Entity>>
+  class ModelFeedbackStat <<Entity>>
+}
+package "client" {
+  interface ExamClient <<FeignClient>>
+  class AiInferenceClient <<RestClient + CircuitBreaker>>
+}
+package "messaging" {
+  class SegmentationListeners <<RabbitListener>>
+}
+package "medvision-common" {
+  class GlobalExceptionHandler <<RestControllerAdvice>>
+  class OutboxWriter
+  class OutboxRelay <<Scheduled>>
+  class Idempotency
+  class MinioStorage
+  class MaskUtils
+}
+
+PredictionController --> SegmentationService
+PredictionController ..> PredictionRequest
+PredictionController --> PredictionMapper
+PredictionMapper ..> PredictionResponse
+SegmentationListeners --> SegmentationService
+SegmentationListeners --> Idempotency
+SegmentationService --> JobRepository
+SegmentationService --> ResultRepository
+SegmentationService --> FeedbackRepository
+SegmentationService --> ExamClient
+SegmentationService --> AiInferenceClient
+SegmentationService --> MinioStorage
+SegmentationService --> MaskUtils
+SegmentationService --> OutboxWriter
+JobRepository ..> SegmentationJob
+ResultRepository ..> SegmentationResult
+FeedbackRepository ..> ModelFeedbackStat
+@enduml

@@ -1,0 +1,46 @@
+% =====================================================================
+%  appendix_configs.tex — Appendix A: Selected configurations
+% =====================================================================
+
+\section{Selected configurations}
+\label{app:configs}
+
+Tables~\ref{tab:app_step1_configs} and~\ref{tab:app_ctrl_configs} report the hyper-parameters selected strictly on the validation split ($n=86$ images) before the single test evaluation ($n=81$ images).
+
+\begin{table*}[t]
+\centering
+\caption{Step 1 (six-method comparison at $128\times 128$): best configuration per model selected on validation Dice, with tuning and final training times on CPU.}
+\label{tab:app_step1_configs}
+\begin{tabular}{llccc}
+\toprule
+Model & Selected hyper-parameters & Val.\ Dice & Tuning (s) & Train (s) \\
+\midrule
+U-Net & \texttt{lr=0.001, base=16, loss=bce\_dice} & 0.6094 & 428.7 & 678.8 \\
+U-Net++ & \texttt{lr=0.001, base=16, loss=bce\_dice} & 0.5979 & 633.2 & 747.8 \\
+YOLO11n-seg & \texttt{lr=0.003, conf=0.05} & 0.5598 & 201.3 & 721.1 \\
+Plain CNN & \texttt{lr=0.001, base=16, loss=bce\_dice} & 0.4808 & 179.4 & 242.0 \\
+Random forest & \texttt{max\_depth=13, min\_samples\_leaf=3, threshold=0.65} & 0.4199 & 17.7 & 10.9 \\
+Otsu & \texttt{blur=0, invert=True, open\_k=5} & 0.1580 & 0.3 & 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Controlled CPU study (letterbox preprocessing, original-size evaluation): architectural and training configurations.}
+\label{tab:app_ctrl_configs}
+\begin{tabular}{llll}
+\toprule
+Configuration & Backbone / Width & Loss / Objective & Input \& Seeds \\
+\midrule
+Plain CNN (16 filters) & 16 base filters, no skip & BCE + Dice & $128\times 128$, seed 42 \\
+U-Net (8 filters) & 8 base filters, 4 levels & BCE + Dice & $128\times 128$, seed 42 \\
+U-Net (9 filters, matched) & 9 base filters (0.62 M) & BCE + Dice & $128\times 128$, seeds 42--44 \\
+U-Net++ (8 filters, ref.) & 8 base filters (0.57 M) & BCE + Dice & $128\times 128$, seeds 42--44 \\
+U-Net++, 96 px & 8 base filters (0.57 M) & BCE + Dice & $96\times 96$, seed 42 \\
+U-Net / U-Net++ ResNet34 & ImageNet ResNet34 encoder & BCE + Dice & $128\times 128$, seed 42 \\
+YOLO11n-seg (random / COCO) & Ultralytics YOLO11n-seg & Default YOLO seg & $128\times 128$, seed 42 \\
+ARA-U-Net++ (A+B+C) & 8 base filters + cls head & BCE + adaptive Tversky + OHEM + cls & $128\times 128$, seeds 42--44 \\
+\bottomrule
+\end{tabular}
+\end{table*}

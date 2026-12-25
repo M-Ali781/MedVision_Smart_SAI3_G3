@@ -1,0 +1,361 @@
+% =====================================================================
+%  MedVision Smart — Elsevier-style (elsarticle) Two-Column Article
+%  Overleaf: upload the ZIP, set Main Document = paper.tex, Compiler = pdfLaTeX.
+% =====================================================================
+\documentclass[3p,twocolumn]{elsarticle}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% Clean preprint footer (centered page number, matching IndustryGuard layout)
+\makeatletter
+\def\ps@pprintTitle{%
+  \let\@oddhead\@empty
+  \let\@evenhead\@empty
+  \def\@oddfoot{\reset@font\hfil\thepage\hfil}%
+  \let\@evenfoot\@oddfoot}
+\makeatother
+
+\input{tables_results}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Thresholding, forests, YOLO or nested U-Nets? A reproducible, leakage-free and cost-aware comparison of breast ultrasound lesion segmentation methods}
+
+\author[a]{Nouha El Behja}
+\author[a]{Mohamed Hamza Ibntalib}
+\author[a]{Ali Mahraoui\corref{cor1}}
+
+\cortext[cor1]{Corresponding author.}
+\ead{ali.mahraoui@emsi-edu.ma}
+
+\affiliation[a]{organization={École Marocaine des Sciences de l'Ingénieur (EMSI)},
+            country={Morocco}}
+
+\begin{abstract}
+Breast ultrasound lesion segmentation is a core building block of computer-aided reading platforms, yet published comparisons often favour complex nested architectures under protocols that obscure confounds. In particular, near-duplicate images in the public BUSI dataset can leak across random splits, parameter budgets are rarely matched, and false alarms on normal (lesion-free) scans are routinely omitted from Dice averages. We evaluate six segmentation families under a unified, leakage-free protocol: Otsu thresholding, a pixel-wise Random Forest, a plain encoder--decoder CNN without skip connections, U-Net, U-Net++, and YOLO11n-seg. Auditing BUSI with a 63-bit perceptual hash and normalised cross-correlation reveals that 29 of 78 test images in a naive split had near-duplicates in training. We therefore freeze a 589-group, stratified group-aware split (613 training, 86 validation, 81 test images: 67 with lesions and 14 normal). Every tuning decision uses only the validation split, and the test set is scored once per final model. In the six-method comparison at $128\times 128$, U-Net is selected on validation (0.609) and achieves a test Dice of 0.695 (95\% CI $[0.598, 0.785]$, IoU 0.603), outperforming U-Net++ (0.647, 95\% CI $[0.547, 0.738]$, paired $\Delta = -0.047$, $p < 0.001$) and YOLO11n-seg (0.617). However, both U-Net and U-Net++ raise false alarms on 71.4\% of normal images (10/14). A complementary controlled CPU study with aspect-preserving letterbox padding and original-size evaluation (including HD95) across three seeds shows that capacity-matched U-Net (0.62 M parameters) and U-Net++ (0.57 M) achieve virtually identical mean Dice scores (0.704 vs.\ 0.702, paired $\Delta = -0.002$, 95\% CI $[-0.023, 0.024]$). A risk-aware objective (ARA-U-Net++) combining size-adaptive Tversky loss, online hard-negative mining and an auxiliary classification head reduces normal-image false alarms from 54.8\% to 16.7\% at the cost of lower lesion Dice ($-0.118$, 95\% CI $[-0.178, -0.065]$). Finally, we integrate U-Net and U-Net++ as TorchScript models into the MedVision Smart microservices platform (FastAPI, Spring Boot, Keycloak, MinIO, RabbitMQ, React), where inter-model IoU ($\rho = 0.77$, $p < 0.001$) serves as a reference-free review trigger for radiologists. All code, frozen splits, checkpoints, per-image metrics and end-to-end platform benchmarks are released for reproducibility.
+\end{abstract}
+
+\begin{keyword}
+breast ultrasound \sep lesion segmentation \sep U-Net \sep U-Net++ \sep BUSI \sep data leakage \sep false-alarm control \sep microservices
+\end{keyword}
+
+\end{frontmatter}
+
+% ---------------------------------------------------------------------
+\section{Introduction}
+% ---------------------------------------------------------------------
+Breast ultrasound is a primary, radiation-free imaging modality for evaluating palpable masses and dense breast tissue. Automatically segmenting a lesion—assigning a pixel-level mask that delineates its position, area and boundary—supports quantitative follow-up and computer-aided reading. The task remains challenging because ultrasound images exhibit speckle noise, acoustic shadowing, low lesion-to-background contrast and blurred or irregular margins.
+
+The MedVision Smart project builds a clinical-reading microservices platform in which an operator imports an examination, a Python inference service segments the image and returns candidate masks with confidence metrics, and a radiologist validates, corrects or rejects each mask before closing the exam. The first engineering question is which segmentation model—and which training objective—should sit behind that inference interface.
+
+A large body of literature answers ``a nested or attention-augmented deep encoder--decoder'', such as U-Net++~\cite{zhou2018unetpp,zhou2020unetpp}. However, empirical claims that more complex architectures beat simpler baselines are often established under conditions that confound the comparison. First, the widely used Breast Ultrasound Images (BUSI) dataset~\cite{aldhabyani2020busi} contains near-duplicate and augmented-like image pairs~\cite{pawlowska2023letter}: a naive random split can place near-copies of the same scan in both training and test sets, inflating test scores. Second, competing architectures are frequently compared at different parameter counts, input resolutions or pre-training regimes. Third, standard evaluation averages Dice only over lesion-positive images, masking a critical operational failure mode: false-positive masks on normal (lesion-free) scans.
+
+This paper asks what happens when those confounds are removed, and how the accuracy--cost--false-alarm trade-off translates to a CPU-deployable microservices platform. We answer five research questions:
+\begin{itemize}
+\item \textbf{RQ1}: Under a single, leakage-free protocol on BUSI, how do classical baselines (Otsu, Random Forest), a plain CNN, object-instance segmentation (YOLO11n-seg), U-Net and U-Net++ compare?
+\item \textbf{RQ2}: When U-Net and U-Net++ are matched in parameter capacity and trained under identical preprocessing, does the nested skip-connection topology of U-Net++ retain an advantage?
+\item \textbf{RQ3}: How do loss functions and a risk-aware objective (ARA-U-Net++) trade off lesion Dice—especially on small lesions—against false alarms on normal scans?
+\item \textbf{RQ4}: Can inter-model agreement between U-Net and U-Net++ act as a reference-free reliability signal to prioritise radiologist review?
+\item \textbf{RQ5}: What is the computational and end-to-end microservices latency cost of deploying these models behind a FastAPI and Spring Boot architecture?
+\end{itemize}
+
+Our contributions are sixfold:
+\begin{enumerate}
+\item A quantified leakage audit of BUSI using perceptual hashing and normalised correlation, exposing 29/78 leaked test images in a naive split and establishing a frozen 589-group split (\texttt{partition\_strict\_v1}).
+\item A unified, leakage-free benchmark of six distinct segmentation families tuned strictly on validation and evaluated once on test with group-level bootstrap confidence intervals and paired Wilcoxon tests.
+\item A controlled CPU study at original-image evaluation scale (Dice, IoU, HD95) isolating parameter capacity, input resolution, ImageNet/COCO pre-training, and seven loss functions across multiple seeds.
+\item The design and ablation of ARA-U-Net++, a risk-aware formulation combining size-adaptive Tversky loss, online hard-negative mining (OHEM) and an auxiliary classification head.
+\item An operational inter-model agreement trigger ($\rho = 0.77$) that flags low-consensus cases for priority human review without requiring ground-truth masks.
+\item Full integration and end-to-end validation (41/41 automated checks, k6 load testing, bulkhead/circuit-breaker resilience) in the MedVision Smart microservices platform.
+\end{enumerate}
+
+The remainder of the paper is organised as follows. Section~\ref{sec:methods} describes the models, dataset leakage audit, related work, experimental setup and statistical design. Section~\ref{sec:results} presents the Step~1 six-method results, the controlled CPU study, the ARA-U-Net++ ablation and the microservices latency evaluation. Section~\ref{sec:discussion} answers RQ1--RQ5 and states the limitations. Section~\ref{sec:conclusion} concludes.
+
+% ---------------------------------------------------------------------
+\section{Materials and methods}
+\label{sec:methods}
+% ---------------------------------------------------------------------
+
+\subsection{Compared methods}
+\label{subsec:models}
+
+\paragraph{Otsu thresholding (baseline)} An unsupervised, training-free baseline~\cite{otsu1979} that selects a global grey-level threshold maximising inter-class variance, optionally preceded by Gaussian blur and followed by morphological opening and polarity inversion. Hyper-parameters (blur kernel, polarity, opening kernel) are tuned on validation.
+
+\paragraph{Random forest} A pixel-wise ensemble of $T=60$ decision trees~\cite{breiman2001rf} classifying each pixel from ten hand-crafted local descriptors: raw intensity, local mean and standard deviation at three spatial scales, gradient magnitude, and normalised $(x,y)$ coordinates. Tree depth, minimum leaf size and probability threshold are tuned on validation.
+
+\paragraph{Plain CNN} A lightweight four-level encoder--decoder convolutional network without skip connections (16 base filters, 0.05\,M parameters). It isolates the contribution of multi-scale skip connections when compared against U-Net.
+
+\paragraph{U-Net} The standard biomedical encoder--decoder~\cite{ronneberger2015unet} with four resolution levels, symmetric $2\times 2$ transposed-convolution upsampling and direct skip connections concatenating encoder and decoder feature maps at each scale. In Step~1 (16 base filters, 0.48\,M parameters), and in the controlled study (8 base filters, 0.49\,M; or 9 base filters, 0.62\,M capacity-matched to U-Net++).
+
+\paragraph{U-Net++} A nested U-Net~\cite{zhou2018unetpp,zhou2020unetpp} that bridges encoder and decoder through dense convolutional blocks along nested skip pathways, used here without deep supervision (16 base filters, 0.55\,M parameters in Step~1; 8 base filters, 0.57\,M in the controlled study).
+
+\paragraph{YOLO11n-seg} A single-stage instance segmentation network~\cite{ultralytics} (2.84--2.86\,M parameters). Predicted instance masks above the validation-tuned confidence threshold are merged by pixel-wise union to produce a binary lesion mask. Both random initialisation and COCO pre-trained weights are evaluated.
+
+\paragraph{ResNet34-backbone variants} In the controlled study, we also evaluate U-Net (24.44\,M) and U-Net++ (26.08\,M) equipped with an ImageNet-pretrained ResNet34~\cite{he2016resnet} encoder via \texttt{segmentation\_models.pytorch}~\cite{iakubovskii2019smp}.
+
+\paragraph{Risk-aware U-Net++ (ARA-U-Net++)} To address false alarms on normal images and small-lesion under-segmentation simultaneously, ARA-U-Net++ augments U-Net++ with three components:
+\begin{enumerate}
+\item \emph{Size-adaptive Tversky loss (Component A)}: extending~\cite{salehi2017tversky}, the false-negative weight $\beta_i$ increases exponentially for small lesions of relative area $r_i \in (0,1]$:
+\begin{equation}
+\beta_i = 0.5 + 0.3\,e^{-r_i/\tau}, \qquad \alpha_i = 1 - \beta_i,
+\end{equation}
+with $\tau = 0.05$.
+\item \emph{Online hard-negative mining (Component B)}: on normal images ($Y = \emptyset$), an OHEM term~\cite{shrivastava2016ohem} penalises the top $K=0.05$ fraction of pixels with the highest predicted logits, weighted by $\lambda = 1.0$.
+\item \emph{Auxiliary classification head (Component C)}: a global-pooled encoder branch~\cite{zhou2021multitask} predicts image-level lesion presence with weight $\mu = 0.5$, added to binary cross-entropy (BCE).
+\end{enumerate}
+
+\subsection{Dataset and leakage audit}
+\label{subsec:dataset}
+
+We use the public Breast Ultrasound Images (BUSI) dataset~\cite{aldhabyani2020busi,busikaggle}, comprising 780 grayscale ultrasound scans: 437 benign, 210 malignant and 133 normal (no lesion). When an image has multiple ground-truth masks, we merge them into a single binary mask. Normal images carry an all-zero mask and are retained to quantify false-alarm rates.
+
+Prior work noted duplicated and inconsistently annotated images in BUSI~\cite{pawlowska2023letter}. We audited all $\binom{780}{2}$ image pairs using a 63-bit perceptual hash (dHash) and shift-tolerant normalised cross-correlation. Two images are linked into the same group if their dHash Hamming distance is $\le 10$ bits, their normalised correlation reaches $\ge 0.95$, or they share an identical average hash. Applying this rule to an initial naive split revealed that \textbf{29 of 78 test images (37.2\%)} had a near-duplicate in the training set.
+
+To eliminate leakage, connected components of linked images are collapsed into \textbf{589 distinct groups}. A stratified group-aware split (seed 42) partitions the groups into \textbf{613 training}, \textbf{86 validation} and \textbf{81 test} images (\texttt{partition\_strict\_v1}). The test set contains 67 lesion-bearing images (43 benign, 24 malignant) and 14 normal images.
+
+\paragraph{Caveats stated in advance} (i) BUSI does not publish reliable patient identifiers, so patient-level independence beyond visual near-duplicates cannot be guaranteed. (ii) The test set contains 81 images (14 normal), which limits statistical power on normal-only false-alarm rates. (iii) The task is binary pixel segmentation, not malignancy classification, and no clinical validation is claimed.
+
+\subsection{Related work}
+\label{subsec:related}
+
+Yap et al.~\cite{yap2018automated} pioneered CNNs for breast ultrasound lesion detection. The BUSIS benchmark~\cite{zhang2022busis} compared sixteen segmentation methods on 562 images, and Ferreira et al.~\cite{ferreira2022comparative} benchmarked modern deep architectures on ultrasound scans. U-Net~\cite{ronneberger2015unet} remains the standard baseline, while U-Net++~\cite{zhou2018unetpp,zhou2020unetpp} densifies skip pathways to bridge the semantic gap between encoder and decoder. Heavier paradigms such as Attention U-Net~\cite{oktay2018attention}, self-configuring nnU-Net~\cite{isensee2021nnunet}, and foundation models like MedSAM~\cite{ma2024medsam} achieve strong results at substantially higher compute cost and are outside our CPU-deployable scope. Crucially, Pawłowska et al.~\cite{pawlowska2023letter} highlighted near-duplicates and annotation quirks in BUSI, motivating our strict group-aware split.
+
+\subsection{Experimental setup}
+\label{subsec:setup}
+
+\paragraph{Step 1: Six-method comparison} All images are resized to $128\times 128$ pixels. Deep networks use horizontal flips and random brightness/contrast jitter, AdamW~\cite{loshchilov2019adamw} (weight decay $10^{-4}$) and batch size 16. For each network, four candidate configurations (learning rate $\in \{0.001, 0.003\}$, base width $\in \{8, 16\}$, loss $\in \{\text{BCE+Dice}, \text{Dice}\}$) are tuned for 5 epochs on validation. The best validation configuration is retrained for up to 35 epochs with early stopping (patience 8), restoring the best validation Dice checkpoint. Otsu, Random Forest and YOLO11n-seg are tuned on the same validation split. The test set is evaluated once.
+
+\paragraph{Step 2: Controlled CPU study} To remove aspect-ratio distortion and resize-scale bias, inputs in the controlled study are resized using aspect-preserving letterbox padding ($128\times 128$, with a $96\times 96$ sensitivity check), and predicted masks are restored to the original image dimensions before computing Dice, IoU and 95th-percentile Hausdorff distance (HD95)~\cite{taha2015metrics}. Models are trained for up to 40 epochs (minimum 20 epochs, patience 10). Post-processing thresholds and minimum connected-component areas are calibrated strictly on validation by maximising mean Dice across all images (assigning 1.0 to an empty prediction on a normal scan). Core contrasts—capacity-matched U-Net (9 filters, 0.62\,M), reference U-Net++ (8 filters, 0.57\,M), and ARA-U-Net++ (0.57\,M)—are trained across three seeds (42, 43, 44). Seven loss functions are compared: BCE, Dice, Focal~\cite{lin2017focal}, Tversky (30/70 and 70/30)~\cite{salehi2017tversky}, Focal Tversky~\cite{abraham2019focaltversky}, and BCE+Tversky.
+
+\paragraph{Metrics} For a reference mask $Y$ and predicted mask $P$ on a lesion image,
+\begin{equation}
+\mathrm{Dice}(P,Y) = \frac{2\,|P \cap Y|}{|P| + |Y|}, \qquad \mathrm{IoU}(P,Y) = \frac{|P \cap Y|}{|P \cup Y|}.
+\end{equation}
+We also report precision, recall, mAP@50, mAP@50:95, HD95 in original pixels, and the normal-image false-alarm rate (FA: percentage of the 14 normal scans with $|P| > 0$).
+
+\paragraph{Hardware, software and reproducibility} Step~1 CPU timings were measured on an AMD Ryzen~7 5700U (8 threads). The MedVision Smart platform runs as a 15-container Docker Compose stack (Java~21 / Spring Boot~3, Python FastAPI with TorchScript inference, React + Tabler/OHIF-inspired viewer, Keycloak, PostgreSQL, MinIO, RabbitMQ, Prometheus/Grafana, Zipkin). Every reported table and figure is generated directly from archived CSV/JSON outputs.
+
+\subsection{Statistical design}
+\label{subsec:stats}
+
+To account for residual correlation within near-duplicate groups, 95\% confidence intervals are computed via a group-level percentile bootstrap (2,000 resamples). Paired differences between models are averaged over common seeds and tested using both the paired group bootstrap and the two-sided Wilcoxon signed-rank test~\cite{wilcoxon1945} (with Holm adjustment in the controlled study). Inter-model agreement between U-Net and U-Net++ is quantified by Spearman rank correlation $\rho$ between mask IoU and mean test Dice.
+
+% ---------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+% ---------------------------------------------------------------------
+
+\subsection{Step 1: Six-method comparison on BUSI}
+\label{subsec:res_step1}
+
+On the validation split, U-Net achieves the highest Dice (0.609 vs.\ 0.598 for U-Net++, 0.560 for YOLO11n-seg, 0.481 for Plain CNN, 0.420 for Random Forest, and 0.158 for Otsu) and is therefore selected prior to opening the test set.
+
+\begin{table*}[t]
+\centering
+\caption{Step 1 test results of the six methods on BUSI ($128\times 128$). Overlap metrics are averaged over the 67 lesion images; FA is the percentage of the 14 normal images with at least one predicted pixel. $\star$: model selected on validation.}
+\label{tab:six}
+\tabSixMethods
+\end{table*}
+
+Table~\ref{tab:six} and Fig.~\ref{fig:dice} report the test-set performance. U-Net reaches a Dice of 0.695 (95\% CI $[0.598, 0.785]$) and IoU of 0.603, ahead of U-Net++ (0.647, $[0.547, 0.738]$) and YOLO11n-seg (0.617, $[0.522, 0.708]$). YOLO11n-seg attains the highest pixel recall (0.810) and mAP@50 (0.777) but lower precision (0.555), indicating over-segmented masks (median predicted-to-reference area ratio 1.34). Plain CNN (0.527) outperforms Random Forest (0.473) and Otsu (0.168).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/fig_dice_ci}
+\caption{Step 1 test Dice with 95\% group-bootstrap confidence intervals across the six compared methods.}
+\label{fig:dice}
+\end{figure}
+
+Table~\ref{tab:paired} summarises paired comparisons relative to U-Net++. U-Net++ significantly outperforms Otsu ($+0.479$), Random Forest ($+0.174$) and Plain CNN ($+0.120$, all $p < 0.001$), but trails U-Net ($\Delta = -0.047$, 95\% CI $[-0.087, -0.008]$, $p < 0.001$, winning on only 25.4\% of lesion images). The difference between U-Net++ and YOLO11n-seg is not statistically established ($+0.030$, $[-0.046, 0.101]$, $p = 0.221$).
+
+\begin{table}[t]
+\centering
+\caption{Step 1 paired Dice differences (U-Net++ minus comparator) with 95\% group-bootstrap CI and Wilcoxon $p$-value.}
+\label{tab:paired}
+\resizebox{\columnwidth}{!}{\tabPairedSix}
+\end{table}
+
+As shown in Fig.~\ref{fig:curves} and Table~\ref{tab:loss6}, BCE+Dice consistently outperformed Dice alone during 5-epoch tuning for all three neural architectures. U-Net++ triggered early stopping at epoch 20 (best epoch 12), whereas U-Net trained for the full 35-epoch budget, motivating the equal-budget controlled study in Section~\ref{subsec:res_controlled}.
+
+\begin{table}[t]
+\centering
+\caption{Validation Dice after 5 tuning epochs comparing BCE+Dice against Dice alone (Step 1).}
+\label{tab:loss6}
+\tabLossSix
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/fig_training_curves}
+\caption{Training and validation curves for Plain CNN, U-Net and U-Net++ in Step 1.}
+\label{fig:curves}
+\end{figure*}
+
+\subsection{Errors by lesion size and qualitative gallery}
+\label{subsec:res_size}
+
+Stratifying the 67 lesion images into area terciles (Table~\ref{tab:size6}, Fig.~\ref{fig:size}) reveals that small lesions separate the methods most sharply: U-Net achieves 0.752 on small lesions versus 0.648 for U-Net++, 0.570 for YOLO11n-seg, 0.509 for Plain CNN, 0.307 for Random Forest and 0.041 for Otsu. U-Net misses 7 lesions (Dice $< 0.1$) and U-Net++ misses 8; qualitative inspection (Fig.~\ref{fig:gallery}) shows that failures concentrate on bright, atypical axillary lesions~\cite{pawlowska2023letter}.
+
+\begin{table}[t]
+\centering
+\caption{Mean test Dice by lesion-area tercile and count of missed lesions (Dice $< 0.1$) out of 67.}
+\label{tab:size6}
+\resizebox{\columnwidth}{!}{\tabSizeSix}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/fig_size}
+\caption{Mean test Dice across small, medium and large lesion terciles.}
+\label{fig:size}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figs/fig_gallery_six}
+\caption{Qualitative test-set examples. White: ground truth; green: U-Net; orange: U-Net++. Per-image Dice scores are shown.}
+\label{fig:gallery}
+\end{figure*}
+
+\subsection{False alarms on normal images and post-processing}
+\label{subsec:res_fa}
+
+Both U-Net and U-Net++ predict at least one foreground pixel on 10 of 14 normal images (FA = 71.4\%, Table~\ref{tab:six}), though the average spurious area is small (0.9\% for U-Net, 1.8\% for U-Net++). YOLO11n-seg exhibits a lower FA rate (28.6\%), while Plain CNN (92.9\%), Random Forest (100.0\%) and Otsu (100.0\%) fire on nearly every normal scan.
+
+\begin{table}[t]
+\centering
+\caption{Effect of validation-calibrated minimum connected-component area filtering (Step 1).}
+\label{tab:post6}
+\resizebox{\columnwidth}{!}{\tabPostSix}
+\end{table}
+
+Table~\ref{tab:post6} evaluates post-hoc connected-component filtering calibrated on validation. For U-Net, the selected 25\,px threshold leaves metrics unchanged. For U-Net++, a 100\,px cutoff lowers FA from 71.4\% to 50.0\%, but degrades lesion Dice from 0.647 to 0.623 and pixel recall from 0.747 to 0.700, confirming that post-processing trades false alarms for missed lesions.
+
+\subsection{Inter-model agreement as a review trigger}
+\label{subsec:res_agree}
+
+Across the 67 lesion test images, the pixel-wise IoU between U-Net and U-Net++ correlates strongly with their mean test Dice against ground truth (Spearman $\rho = 0.77$, $p < 0.001$, Fig.~\ref{fig:agree}). Disagreement is substantial ($\text{IoU} < 0.5$) on 15 of 67 lesion images. Because inter-model IoU does not require a reference mask, MedVision Smart computes it automatically at inference time to flag low-consensus examinations for priority radiologist review.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/fig_agreement}
+\caption{Inter-model agreement (IoU between U-Net and U-Net++) versus mean test Dice on the 67 lesion images ($\rho = 0.77$, $p < 0.001$).}
+\label{fig:agree}
+\end{figure}
+
+\subsection{Controlled CPU study: capacity, pre-training and loss functions}
+\label{subsec:res_controlled}
+
+Tables~\ref{tab:ctrl_main} and~\ref{tab:ctrl_paired} present the controlled CPU study under aspect-preserving letterbox preprocessing and original-size evaluation (HD95 in original pixels).
+
+\begin{table*}[t]
+\centering
+\caption{Controlled CPU study after validation calibration (letterbox preprocessing, original-size evaluation). Values with $\pm$ denote mean $\pm$ sample SD across three seeds (42--44).}
+\label{tab:ctrl_main}
+\resizebox{\textwidth}{!}{\tabControlledMain}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Paired Dice differences in the controlled CPU study with Holm-adjusted Wilcoxon $p$-values.}
+\label{tab:ctrl_paired}
+\resizebox{\columnwidth}{!}{\tabControlledPaired}
+\end{table}
+
+When U-Net is scaled to 9 base filters (0.62\,M parameters) to match U-Net++ (8 base filters, 0.57\,M), their three-seed mean Dice scores converge: \textbf{0.704 $\pm$ 0.009} for U-Net versus \textbf{0.702 $\pm$ 0.025} for U-Net++ (paired $\Delta = -0.002$, 95\% CI $[-0.023, 0.024]$, $p = 0.666$), with nearly identical HD95 (96.2\,px vs.\ 96.5\,px). Both dramatically outperform the skip-free Plain CNN (0.534, $\Delta = +0.196$, $p < 0.001$).
+
+Pre-training effects diverge by architecture: ImageNet ResNet34 encoders (24.4--26.1\,M parameters) do not improve Dice over lightweight scratch models ($-0.014$ for U-Net, $p = 0.220$; $+0.001$ for U-Net++, $p = 0.774$), though they reduce normal-image FA from 50--54.8\% to 35.7\%. Conversely, COCO pre-training substantially boosts YOLO11n-seg from 0.623 to 0.700 ($+0.076$, $p < 0.001$) and eliminates normal-image false alarms (0.0\% vs.\ 21.4\%) at 85.1\% image-level sensitivity. Across the seven loss functions (detailed in Appendix~\ref{app:perseed}), Focal Tversky (0.734) and Tversky 30/70 (0.731) achieve the highest single-seed lesion Dice but trigger 92.9--100.0\% false alarms on normal scans, whereas BCE+Dice balances lesion overlap (0.702) and moderate FA (54.8\%).
+
+\subsection{Risk-aware objective (ARA-U-Net++) and ablation}
+\label{subsec:res_ara}
+
+Table~\ref{tab:ara} and Fig.~\ref{fig:controlled} report the ablation of ARA-U-Net++. Adding all three components (A+B+C) cuts the three-seed normal-image false-alarm rate from \textbf{54.8\% to 16.7\%} (and false-positive area from 1.59\% to 0.27\%), but lowers mean lesion Dice by $-0.118$ (95\% CI $[-0.178, -0.065]$, $p < 0.001$), reduces small-lesion Dice from 0.695 to 0.591, and increases HD95 from 96.5\,px to 170.3\,px. Ablation isolates Component~B (OHEM hard-negative mining on normal scans) as the primary driver of both false-alarm suppression and Dice degradation (0.485 alone; 0.514 with A, yielding 0.0\% FA). Component~C (auxiliary classification head) alone reduces FA from 54.8\% to 42.9\% while preserving Dice at 0.687.
+
+\begin{table*}[t]
+\centering
+\caption{Ablation of the risk-aware objective (ARA-U-Net++). Components A, B and C modify BCE+fixed Tversky on U-Net++.}
+\label{tab:ara}
+\resizebox{\textwidth}{!}{\tabAblationARA}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figs/fig_controlled}
+\caption{Threshold sweep on test for three controlled configurations (left) and validation-selected operating points (right).}
+\label{fig:controlled}
+\end{figure*}
+
+\subsection{Computational cost and MedVision Smart microservices latency}
+\label{subsec:res_cost}
+
+Table~\ref{tab:cost6} summarises Step~1 CPU training and inference costs, and Table~\ref{tab:platform} reports end-to-end latency in the 15-container MedVision Smart platform. In-process CPU inference takes 12.1\,ms for U-Net (0.48\,M) and 21.1\,ms for U-Net++ (0.55\,M), compared to 47.8\,ms for Random Forest due to per-pixel feature extraction.
+
+\begin{table}[t]
+\centering
+\caption{Step 1 computational cost on laptop CPU (AMD Ryzen 7 5700U, 8 threads).}
+\label{tab:cost6}
+\resizebox{\columnwidth}{!}{\tabCostSix}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{MedVision Smart microservices latency and automated E2E verification.}
+\label{tab:platform}
+\resizebox{\columnwidth}{!}{\tabPlatformLatency}
+\end{table}
+
+Within the live Docker Compose stack, the end-to-end suite passes \textbf{41/41} automated controls (JWT/Keycloak RBAC, MinIO presigned URLs matching originals byte-for-byte, RabbitMQ review task creation, optimistic locking, and circuit-breaker fallback returning HTTP~503 with \texttt{ProblemDetail} when \texttt{ai-inference} is unavailable). Single-user gateway latency is 437\,ms (p50) / 659\,ms (p95), well within a 2\,s clinical-interactive target. Under dual-model prediction (\texttt{POST /api/predictions}), FastAPI inference takes 122\,ms (p50) / 471\,ms (p95), while k6 load testing at 10 concurrent users yields 247\,ms p95 for reads and 2,600\,ms p95 for CPU-bound segmentation with 0\% errors.
+
+% ---------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+% ---------------------------------------------------------------------
+
+\paragraph{RQ1 — Classical versus deep models under a strict split} Under the leakage-free 589-group split, encoder--decoder networks with skip connections (U-Net 0.695, U-Net++ 0.647) outperform the skip-free Plain CNN (0.527), pixel-wise Random Forest (0.473) and Otsu thresholding (0.168) by large margins. Classical intensity/texture descriptors cannot disambiguate hypoechoic lesions from acoustic shadows, particularly on small lesions (0.307 for RF vs.\ 0.752 for U-Net). Increasing RF training data from 153 to 613 images leaves validation Dice flat (0.417--0.420), confirming that representation—not sample size—is the bottleneck.
+
+\paragraph{RQ2 — Capacity-matched U-Net versus U-Net++} Once parameter capacity is matched (0.62\,M vs.\ 0.57\,M) and both networks share the same letterbox preprocessing and early-stopping budget across three seeds, U-Net (0.704) and U-Net++ (0.702) are statistically indistinguishable ($\Delta = -0.002$, $p = 0.666$). The apparent 0.048 gap in Step~1 arose from training dynamics (early stopping at epoch 20 vs.\ 35) rather than architectural superiority.
+
+\paragraph{RQ3 — False alarms and the ARA-U-Net++ trade-off} Lesion-only Dice hides a 54.8--71.4\% false-alarm rate on normal scans, which precludes autonomous deployment. Hard-negative mining (ARA-U-Net++) suppresses false alarms to 16.7\%, but sacrifices 11.8 Dice points on lesions. By contrast, COCO-pretrained YOLO11n-seg achieves 0.700 Dice with 0.0\% false alarms on a single seed, warranting multi-seed follow-up.
+
+\paragraph{RQ4 — Inter-model agreement for human-in-the-loop triage} Because U-Net and U-Net++ exhibit $\rho = 0.77$ correlation between their mutual IoU and actual segmentation quality, deploying both in MedVision Smart provides a practical, reference-free triage signal: cases with $\text{IoU} < 0.5$ are surfaced first to the radiologist.
+
+\paragraph{RQ5 — Deployment decision} U-Net is retained as the primary fast baseline (0.48\,M parameters, 12.1\,ms CPU inference), paired with U-Net++ for consensus checking behind a Spring Boot API Gateway with bulkhead isolation and a 10\,s circuit-breaker timeout.
+
+\paragraph{Limitations} (i) BUSI lacks verified patient IDs, so group splitting relies on perceptual similarity. (ii) Only 14 normal scans exist in the test split, making FA percentages sensitive to single images. (iii) Secondary controlled contrasts (ResNet34, YOLO-COCO, single-loss variants) used one seed. (iv) Higher-resolution ($256\times 256$ / $512\times 512$) GPU campaigns and external-cohort validation remain future work. (v) Under 10-user concurrent k6 load on a single CPU \texttt{ai-inference} replica, segmentation p95 reaches 2.6\,s.
+
+% ---------------------------------------------------------------------
+\section{Conclusions and future work}
+\label{sec:conclusion}
+% ---------------------------------------------------------------------
+
+We presented a leakage-free, cost-aware evaluation of six breast ultrasound lesion segmentation families and a controlled multi-seed study on BUSI. Eliminating 29/78 near-duplicate test leaks and matching parameter capacity reveals that U-Net (0.704) and U-Net++ (0.702) perform equivalently, while both suffer from high normal-image false-alarm rates (50--71\%) that risk-aware training only partially mitigates at the cost of lesion sensitivity. Integrating both models as TorchScript services in MedVision Smart—using their mutual IoU ($\rho = 0.77$) to prioritise radiologist review—delivers sub-second single-user gateway latency and 41/41 verified end-to-end reliability. Future work will extend evaluation to multi-centre external ultrasound cohorts, multi-seed $512\times 512$ GPU training, and prospective reader studies measuring radiologist review time.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Nouha El Behja}: Conceptualization, Methodology, Software, Validation, Investigation, Writing—review and editing. \textbf{Mohamed Hamza Ibntalib}: Methodology, Software, Validation, Data curation, Writing—review and editing. \textbf{Ali Mahraoui}: Conceptualization, Methodology, Software, Formal analysis, Visualization, Writing—original draft.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data and code availability}
+The BUSI dataset is publicly available~\cite{aldhabyani2020busi,busikaggle}. All frozen group splits (\texttt{partition\_strict\_v1.csv}), training scripts, TorchScript exports, per-image predictions, figure-generation scripts and the MedVision Smart microservices platform are included in the project repository.
+
+\section*{Acknowledgements}
+The authors thank Pr.\ Lachgar and Pr.\ Oudghiri at École Marocaine des Sciences de l'Ingénieur (EMSI) for their supervision and technical feedback throughout the SAI-3 project.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\appendix
+\input{appendix_configs}
+\input{appendix_perseed}
+
+\end{document}

@@ -1,0 +1,20 @@
+\section{Controlled Study}\label{sec:controlled}
+The first comparison leaves three questions open: the effect of network capacity, the effect of resolution and pre-training, and the reduction of false alarms. A second set of experiments, on the same split, changes one factor at a time.
+
+\subsection{Protocol}
+Images are resized so that their longest side equals the input size, and then padded. Predictions are mapped back to the original size, where all metrics are computed. The metrics therefore differ from those of Table~\ref{tab:six}, and the two sets of numbers must not be compared directly. Augmentations also include small rotations, scaling, translation, gamma, speckle and blur. The reference is a U-Net++ with 8 initial filters and a $128\times128$ input, trained with BCE plus Dice for at most 40 epochs, with a patience of 10 and no stop before epoch 20. This minimum was added to every configuration after a first run of the risk-aware method had been stopped at epoch 14 while its training loss was still decreasing. The decision threshold and the minimum region area are calibrated on the validation set by maximizing the Dice over all images, where an empty mask on a normal image scores 1. We also report HD95, the 95th percentile of the distances between contours, in original pixels~\cite{taha2015metrics}. The three main configurations (U-Net++, a U-Net with a similar number of parameters, and the method described below) are trained with three seeds; the others are trained once. All computations run on a CPU, which is why the networks are small and why $512\times512$ inputs were not tested.
+
+\subsection{Risk-aware training}
+To act on false alarms during training, we test ARA-U-Net++ (Adaptive Risk-Aware U-Net++). The architecture is unchanged; the loss depends on the content of the image. For a lesion of relative area $r_i$, the coefficients of the Tversky loss~\cite{salehi2017tversky} are
+\begin{equation}
+\beta_i = 0.5 + 0.3\,e^{-r_i/\tau},\qquad \alpha_i = 1-\beta_i ,
+\end{equation}
+so that missing a small lesion costs more. On each normal image, the $K$ pixels with the highest logits $z$ are penalized,
+\begin{equation}
+\mathcal{L}_{HN} = \frac{1}{K}\sum_{j\in \mathrm{TopK}(z)} \log\left(1+e^{z_j}\right) ,
+\end{equation}
+and a linear layer on the pooled features of the encoder predicts whether the image contains a lesion ($\mathcal{L}_{cls}$). The total loss is
+\begin{equation}
+\mathcal{L} = \mathcal{L}_{BCE} + \mathcal{L}_{Tv} + \lambda\,\mathcal{L}_{HN} + \mu\,\mathcal{L}_{cls} ,
+\end{equation}
+with $\tau=0.05$, $K=5\%$ of the pixels, $\lambda=1$ and $\mu=0.5$, values fixed before the experiments. Size-aware losses~\cite{abraham2019focaltversky}, hard-example mining~\cite{shrivastava2016ohem} and joint segmentation and classification~\cite{zhou2021multitask} already exist. We only evaluate their combination for this purpose.

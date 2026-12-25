@@ -1,0 +1,62 @@
+\section{Choix du modèle et résultats sur le test}
+U-Net obtient le meilleur Dice de validation (\resDiceValUnet{}, contre \resDiceValUnetpp{} pour U-Net++). Il est donc retenu, avant toute lecture du test. Le tableau~\ref{tab:comparaison} donne ensuite les résultats sur les \resNTest{} images de test.
+
+\begin{table}[H]
+\centering\small
+\caption{Résultats sur le test. Les métriques de recouvrement portent sur les \resNTestLesion{} images avec lésion. $\star$ : modèle retenu sur la validation}\label{tab:comparaison}
+\resizebox{\linewidth}{!}{\tabComparaison}
+\end{table}
+
+Le test confirme le choix : U-Net atteint un Dice de \resDiceUnet{}. U-Net++ suit (\resDiceUnetpp{}), avec un rappel un peu plus élevé mais une précision plus faible. YOLO a le meilleur rappel (\resRappelYolo{}) et des masques trop grands, d'où une précision de \resPrecisionYolo{}. Le CNN simple dépasse le Random Forest, et Otsu est loin derrière.
+
+\section{Écarts établis et écarts incertains}
+Toutes les méthodes voient les mêmes images : on compare donc les Dice image par image (tableau~\ref{tab:wilcoxon}). U-Net++ est meilleur qu'Otsu, que le Random Forest et que le CNN simple. Il est moins bon que U-Net : l'écart est de \resEcartUnet{}, avec un intervalle à 95~\% de \resEcartICUnet{}. L'écart avec YOLO n'est pas établi, car son intervalle \resEcartICYolo{} contient 0.
+
+\begin{table}[H]
+\centering\small
+\caption{Comparaison appariée de U-Net++ avec chaque autre méthode (test de Wilcoxon)}\label{tab:wilcoxon}
+\tabWilcoxon
+\end{table}
+
+Ces résultats mesurent l'incertitude due aux images de test. Chaque réseau n'a été entraîné qu'une fois dans cette première étude : la variation d'un entraînement à l'autre est traitée par l'étude contrôlée, en fin de chapitre.
+
+\section{Coûts et fausses alarmes}
+\begin{table}[H]
+\centering\small
+\caption{Temps mesurés sur le même processeur, taille des modèles et fausses alarmes}\label{tab:couts}
+\resizebox{\linewidth}{!}{\tabCouts}
+\end{table}
+
+U-Net est plus rapide que U-Net++ (\resLatUnet{}~ms contre \resLatUnetpp{}~ms par image). Le point faible est commun aux deux réseaux : ils signalent une lésion sur 10 des \resNTestNormal{} images normales (tableau~\ref{tab:couts}). Le tableau~\ref{tab:ablation} montre l'effet d'une règle simple, la suppression des régions trop petites. Elle ne change rien pour U-Net. Pour U-Net++, elle réduit les fausses alarmes de 71,4~\% à 50,0~\%, mais le Dice baisse de 0,647 à 0,623 : des lésions réelles sont supprimées en même temps.
+
+\begin{table}[H]
+\centering\small
+\caption{Effet d'une surface minimale réglée sur la validation}\label{tab:ablation}
+\resizebox{\linewidth}{!}{\tabAblationNotebook}
+\end{table}
+
+\section{Analyse des erreurs}
+\begin{table}[H]
+\centering\small
+\caption{Dice selon la taille de la lésion (terciles de surface)}\label{tab:tailles}
+\tabTailles
+\end{table}
+
+Les petites lésions séparent nettement les méthodes : \resTaillePetitesUnet{} pour U-Net, \resTaillePetitesUnetpp{} pour U-Net++ et 0,307 pour le Random Forest, qui classe chaque pixel sans voir la forme de la lésion. U-Net manque \resManqueesUnet{} lésions sur \resNTestLesion{}. Plusieurs échecs sont des lésions claires de la région axillaire, alors que les réseaux ont surtout appris à chercher des zones sombres.
+
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/08_galerie_erreurs.png}{\linewidth}{Figure produite par le notebook}
+\caption{Deux cas tirés au hasard et les deux pires cas de U-Net (vert : référence ; rouge : prédiction)}\label{fig:galerie}
+\end{figure}
+
+\section{Images où U-Net et U-Net++ divergent}\label{sec:divergence}
+L'énoncé demande d'analyser les images sur lesquelles les deux modèles ne donnent pas le même masque. L'accord est l'IoU entre les deux masques prédits. Il est lié à la qualité : la corrélation de Spearman avec le Dice moyen des deux modèles vaut 0,77. Sur 15 des \resNTestLesion{} lésions, l'accord est inférieur à 0,5. Ce signal ne demande pas de connaître la réponse : la plateforme l'utilise pour donner une priorité plus haute aux relectures incertaines.
+
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/10_divergence.png}{\linewidth}{Figure produite par le notebook}
+\caption{Cas de test où les deux masques divergent le plus}\label{fig:divergence}
+\end{figure}
+
+\input{chapitres/04c_controle}

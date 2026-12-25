@@ -1,0 +1,5 @@
+s=open('pdf.py',encoding='utf8').read()
+s=s.replace("""    def wb(m)""","""    h=re.sub(r'(<figure class="land">(?:(?!</figure>).)*BPMN(?:(?!</figure>).)*</figure>)</section>\\s*(<table>.*?</table>)',r'\\1\\2</section>',h,flags=re.S)
+    def wb(m)""",1)
+s=s.replace("figure.land{margin:4pt","section.land table{font-size:7.8pt}section.land td,section.land th{padding:2pt 5pt}figure.land{margin:4pt")
+open('pdf.py','w',encoding='utf8').write(s)

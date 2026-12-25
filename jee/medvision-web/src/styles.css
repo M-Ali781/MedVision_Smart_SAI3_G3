@@ -1,0 +1,48 @@
+/* Pages de gestion : compléments à Tabler. La visionneuse a sa propre feuille, viewer.css. */
+html, body, #root { min-height: 100%; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+#root > .page { flex: 1; }
+.brand-icon { color: var(--tblr-primary); }
+.navbar-brand { gap: .5rem; font-weight: 600; }
+.who { display: flex; align-items: center; gap: .6rem; padding: .75rem; border-top: 1px solid var(--tblr-border-color); }
+.who strong, .who small { display: block; line-height: 1.3; }
+.who small { color: var(--tblr-secondary); }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.agree { max-width: 140px; }
+.dialog { border: 0; padding: 0; background: none; width: min(560px, calc(100vw - 32px)); color: inherit; }
+.dialog::backdrop { background: rgb(24 36 51 / .5); }
+.dialog .form-label { display: block; }
+/* Connexion : mêmes règles que le thème Keycloak (deploy/keycloak/themes/medvision) */
+.login { position: relative; flex: 1; display: flex; align-items: center; padding: 24px clamp(16px, 7vw, 140px); background: #0b1018 url(./assets/fond.jpg) center / cover; }
+.login-card { width: min(420px, 100%); padding: 36px; border-radius: 18px; background: #fff; box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
+.login-card h1 { font-size: 1.75rem; line-height: 1.2; margin-bottom: .5rem; }
+.login-brand { display: flex; align-items: center; gap: .5rem; font-weight: 600; margin-bottom: 1.75rem; }
+.login-card .text-secondary { margin-bottom: 1.5rem; }
+.login-note { margin: 1.25rem 0 0; font-size: .8125rem; color: var(--tblr-secondary); }
+.login-legend { position: absolute; right: 24px; bottom: 20px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 8px 14px; border-radius: 10px; background: rgb(8 12 18 / .72); color: #e6ebf2; }
+.login-legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: middle; }
+.login-legend small { color: #aab5c4; }
+@media (max-width: 991px) { .login { justify-content: center; } .login-legend { display: none; } .login-card { padding: 28px 24px; } }
+.card-table td a { white-space: nowrap; }
+
+/* Expériences */
+.bars { display: grid; grid-template-columns: max-content 1fr 4.5rem; gap: 10px 14px; align-items: center; }
+.bars .track { position: relative; height: 18px; border-radius: 4px; background: var(--tblr-bg-surface-secondary); }
+.bars .bar { height: 100%; border-radius: 0 4px 4px 0; background: #257de0; }
+.bars .ci { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: #14304f; }
+.bars .ci::before, .bars .ci::after { content: ''; position: absolute; top: -4px; width: 2px; height: 10px; background: inherit; }
+.bars .ci::after { right: 0; }
+.bars small { display: block; color: var(--tblr-secondary); }
+@media (max-width: 575px) { .bars { grid-template-columns: 1fr 4rem; } .bars .name { grid-column: 1 / -1; margin-bottom: -6px; } }
+.curves { display: block; width: 100%; height: auto; overflow: visible; }
+.curves text { fill: var(--tblr-secondary); font-size: 12px; }
+.curve-box { position: relative; }
+.curve-tip { position: absolute; top: 8px; pointer-events: none; padding: 8px 10px; border-radius: 6px; background: #182433; color: #fff; font-size: .8125rem; white-space: nowrap; }
+.key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.gallery figure { margin: 0; }
+.gallery svg { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; background: #000; }
+.gallery figcaption { display: flex; justify-content: space-between; gap: 8px; padding-top: 6px; }
+.figures td:not(:first-child) { white-space: nowrap; }
+@media (max-width: 575px) { .gallery { grid-template-columns: 1fr 1fr; } .gallery figcaption { flex-direction: column; gap: 0; } }

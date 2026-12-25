@@ -1,0 +1,92 @@
+\section{Results of the Six-Method Comparison}
+\subsection{Overlap and paired comparisons}
+U-Net has the best validation Dice (0.609, against 0.598 for U-Net++) and is therefore the selected model. This choice was made before the test set was opened. Table~\ref{tab:six} and Fig.~\ref{fig:dice} give the test results.
+
+\begin{table*}[t]
+\centering
+\caption{Test results of the six methods. Overlap metrics are averaged over the \xNlesion{} lesion images; FA is the proportion of the \xNnormal{} normal images with at least one predicted pixel. $\star$: model selected on validation.}
+\label{tab:six}
+\tabSix
+\end{table*}
+
+U-Net reaches a Dice of \xDiceUnet{} and U-Net++ \xDiceUnetpp{}. YOLO11n-seg has the highest recall (\xRecYolo{}) but a lower precision (\xPrecYolo{}): it covers the lesions but draws regions that are too large. The plain CNN (\xDiceCNN{}) is above the random forest (\xDiceRF{}), and Otsu is far below (\xDiceOtsu{}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\columnwidth]{figures/fig_dice_ci}
+\caption{Test Dice with 95\% confidence intervals (bootstrap over groups of near-duplicates).}
+\label{fig:dice}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Paired differences of Dice between U-Net++ and each other method. Wins: proportion of lesion images on which U-Net++ is better.}
+\label{tab:paired}
+\resizebox{\columnwidth}{!}{\tabPairedSix}
+\end{table}
+
+Table~\ref{tab:paired} shows which differences are supported by the data. U-Net++ is better than Otsu, the random forest and the plain CNN. It is worse than U-Net (\xDiffUnet{}, 95\% CI \xDiffCIUnet{}). Its difference with YOLO11n-seg is not established, because the interval \xDiffCIYolo{} contains zero. These intervals describe the uncertainty due to the test images, not the variability of training, since each network was trained once here. Section~\ref{sec:controlled} addresses this point.
+
+\subsection{Training behavior}
+Fig.~\ref{fig:curves} shows that the validation Dice of U-Net reaches a plateau while its training loss still decreases, which indicates the start of overfitting. U-Net++ stopped after 20 epochs, with its best epoch at 12, whereas U-Net used the full budget of 35 epochs. Part of the gap may therefore come from the course of training rather than from the architecture. During tuning, BCE plus Dice gave a higher validation Dice than Dice alone for the three networks (Table~\ref{tab:loss}).
+
+\begin{table}[t]
+\centering
+\caption{Validation Dice of the two losses after at most five tuning epochs (same width and learning rate).}
+\label{tab:loss}
+\tabLossSix
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig_training_curves}
+\caption{Training and validation curves of the three segmentation networks.}
+\label{fig:curves}
+\end{figure*}
+
+\subsection{Errors by lesion size}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/fig_size}
+\caption{Mean test Dice by terciles of lesion area.}
+\label{fig:size}
+\end{figure}
+
+Small lesions separate the methods most clearly (Fig.~\ref{fig:size}): the Dice is 0.752 for U-Net, 0.648 for U-Net++, 0.570 for YOLO11n-seg and 0.307 for the random forest. U-Net misses 7 of the \xNlesion{} lesions (recall below 0.1) and U-Net++ misses 8. Several failures are bright lesions in images of the axilla (Fig.~\ref{fig:gallery}), a type of image already reported as atypical in BUSI~\cite{pawlowska2023letter}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig_gallery_six}
+\caption{Examples from the test set. White: reference; green: U-Net; orange: U-Net++. The values are the Dice of each model.}
+\label{fig:gallery}
+\end{figure*}
+
+\subsection{False alarms and minimum-area rule}
+Both U-Net and U-Net++ mark at least one pixel on 10 of the \xNnormal{} normal images. The marked area is small on average (0.9\% of the image for U-Net and 1.8\% for U-Net++), but each alarm requires a review. Table~\ref{tab:post} reports the effect of removing the connected regions below a minimum area chosen on the validation set. The rule changes nothing for U-Net. For U-Net++, it lowers the false-alarm rate from 71.4\% to 50.0\%, but the Dice falls from 0.647 to 0.623 and the image-level sensitivity from 97.0\% to 91.0\%. Filtering after prediction thus exchanges false alarms for missed lesions.
+
+\begin{table}[t]
+\centering
+\caption{Effect of a minimum region area chosen on validation.}
+\label{tab:post}
+\resizebox{\columnwidth}{!}{\tabPost}
+\end{table}
+
+\subsection{Agreement between U-Net and U-Net++}
+The agreement between the two predicted masks, measured by their IoU, is related to the mean Dice of the two models (Spearman $\rho=$~\xDivRho{}, $p$~\xDivP{}, Fig.~\ref{fig:agree}). It is below 0.5 for \xDivLow{} of the \xDivN{} lesion images. Agreement does not need the reference mask, so it can warn the radiologist in practice.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figures/fig_agreement}
+\caption{Agreement between the masks of U-Net and U-Net++ against their mean Dice (lesion images of the test set).}
+\label{fig:agree}
+\end{figure}
+
+\subsection{Computational cost}
+\begin{table}[t]
+\centering
+\caption{Cost measured on a laptop CPU (AMD Ryzen 7 5700U, 8 threads). Inference: one image at a time, after a warm-up prediction.}
+\label{tab:cost}
+\resizebox{\columnwidth}{!}{\tabCost}
+\end{table}
+
+U-Net needs \xLatUnet{}~ms per image, U-Net++ \xLatUnetpp{}~ms and YOLO11n-seg \xLatYolo{}~ms (Table~\ref{tab:cost}). The random forest is the slowest at inference (\xLatRF{}~ms) because its descriptors are computed for every pixel.

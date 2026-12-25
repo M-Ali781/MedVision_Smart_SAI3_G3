@@ -1,0 +1,65 @@
+\chapter{Deep Learning : comparaison des modèles}\label{ch:dl}
+
+Ce chapitre répond aux consignes de l'étape~1 : comparer au moins quatre algorithmes sur le jeu de données imposé, avec un protocole unique, des réglages faits sur la validation et une évaluation finale sur un test jamais utilisé avant. Tous les chiffres viennent de l'exécution complète du notebook \texttt{MedVision\_Etape1\_SAI3.ipynb} (profil « \resProfil{} », graine \resGraine) ; le script \texttt{exporter\_resultats.py} les recopie dans ce rapport sans saisie manuelle.
+
+\section{Données et nettoyage}
+BUSI~\cite{aldhabyani2020busi} contient \resNbImages{} échographies mammaires réparties en trois classes : bénigne, maligne et normale. Chaque image est accompagnée d'un ou de plusieurs masques dessinés par des experts ; les masques d'une même image sont fusionnés. Aucune image n'est exclue. Les images normales ont un masque vide : elles servent à mesurer les fausses alarmes.
+
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/02_exemples.png}{0.95\linewidth}{Figure produite par le notebook}
+\caption{Exemples d'images et de masques de la partition d'entraînement}\label{fig:exemples}
+\end{figure}
+
+\section{Découpage sans fuite}\label{sec:fuite}
+BUSI contient des images presque identiques, déjà signalées par Pawłowska et al.~\cite{pawlowska2023letter}. Un tirage aléatoire place donc des copies d'une même image dans l'entraînement et dans le test, ce qui gonfle les scores. Nous avons comparé toutes les paires d'images avec une empreinte perceptuelle (63 bits) et une corrélation qui tolère les petits décalages. Dans notre premier découpage, \textbf{29 des 78 images de test} avaient une quasi-copie dans l'entraînement.
+
+Les images reliées forment maintenant des groupes indivisibles : \resNbGroupes{} groupes pour \resNbImages{} images. Le découpage est stratifié par classe, fixé une fois et versionné (tableau~\ref{tab:partitions}). BUSI ne fournit pas d'identifiant de patiente : la séparation par patiente ne peut pas être garantie.
+
+\begin{table}[H]
+\centering\small
+\caption{Partitions utilisées par toutes les méthodes}\label{tab:partitions}
+\tabPartitions
+\end{table}
+
+\section{Méthodes comparées}
+\begin{table}[H]
+\centering\small
+\caption{Les six méthodes et leur rôle}\label{tab:methodes}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Méthode & Principe & Rôle \\ \midrule
+Otsu~\cite{otsu1979} & Seuil automatique sur l'histogramme, après flou & Baseline simple \\
+Random Forest~\cite{breiman2001rf} & Classement de chaque pixel à partir de dix descripteurs & Méthode classique \\
+CNN simple & Encodeur-décodeur sans connexions de saut & Baseline neuronale \\
+U-Net~\cite{ronneberger2015unet} & Encodeur-décodeur avec connexions de saut & Modèle de référence imposé \\
+U-Net++~\cite{zhou2018unetpp} & Connexions de saut imbriquées et denses & Architecture avancée imposée \\
+YOLO11n-seg~\cite{ultralytics} & Détection puis masque par instance & Alternative rapide \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le CNN simple, U-Net et U-Net++ partent de poids aléatoires et reçoivent les mêmes images de $\resTaille\times\resTaille$ pixels, les mêmes augmentations et la même grille de réglage. L'entraînement utilise AdamW et un arrêt précoce sur le Dice de validation (au plus \resEpoquesMax{} époques, patience \resPatience).
+
+\section{Réglage des hyperparamètres}
+Trois hyperparamètres sont réglés pour chaque réseau, \textbf{sur la validation uniquement} : le taux d'apprentissage, la largeur initiale et la fonction de perte. L'énoncé demande de comparer deux pertes : BCE+Dice et Dice seul. Le tableau~\ref{tab:pertes} donne cette comparaison, et le tableau~\ref{tab:hyper} les réglages retenus.
+
+\begin{table}[H]
+\centering\small
+\caption{Fonctions de perte : meilleur Dice de validation pendant le réglage}\label{tab:pertes}
+\tabPertesNotebook
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Hyperparamètres retenus sur la validation}\label{tab:hyper}
+\tabHyper
+\end{table}
+
+\begin{figure}[H]
+\centering
+\imageouCadre{figures/06_courbes_apprentissage.png}{\linewidth}{Figure produite par le notebook}
+\caption{Courbes d'apprentissage des réseaux}\label{fig:courbes}
+\end{figure}
+
+\input{chapitres/04b_resultats}

@@ -1,0 +1,19 @@
+/* Même mise en page que l'accueil de l'interface (medvision-web/src/styles.css, .login) */
+html, html.pf-v5-theme-dark { color-scheme: light; }
+body#keycloak-bg { background: #0b1018 url(../img/fond.jpg) center / cover fixed; font-family: "Inter Var", Inter, system-ui, "Segoe UI", Roboto, sans-serif; }
+.pf-v5-c-login { min-height: 100vh; padding: 24px clamp(16px, 7vw, 140px); display: flex; align-items: center; justify-content: flex-start; background: none; }
+.pf-v5-c-login__container { display: block; width: min(420px, 100%); max-width: none; margin: 0; padding: 36px; border-radius: 18px; background: #fff; box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
+#kc-header { padding: 0; margin: 0 0 1.75rem; }
+#kc-header #kc-header-wrapper { padding: 0; margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: 0; text-align: left; text-transform: none; color: #182433 !important; }
+.pf-v5-c-login__main { margin: 0; border: 0; box-shadow: none; background: none; }
+.pf-v5-c-login__main-header { padding: 0 0 1.25rem; border: 0; }
+#kc-page-title { font-family: inherit; font-size: 1.75rem; font-weight: 600; line-height: 1.2; text-align: left; color: #182433; }
+.pf-v5-c-login__main-body, .pf-v5-c-login__main-footer { padding: 0; }
+.pf-v5-c-form { --pf-v5-c-form--GridGap: 1rem; }
+.pf-v5-c-form__label-text, .pf-v5-c-form__label { font-size: .875rem; color: #182433; }
+.pf-v5-c-form-control { --pf-v5-c-form-control--FontSize: 1rem; border-radius: 6px; }
+.pf-v5-c-button.pf-m-primary { padding: .7rem 1rem; border-radius: 6px; font-weight: 500; background: #066fd1; }
+.pf-v5-c-button.pf-m-primary:hover { background: #0563bc; }
+#kc-login, #kc-info a, #kc-form-options a { font-size: 1rem; }
+.pf-v5-c-login__main-footer-band { padding: 1.25rem 0 0; background: none; border: 0; text-align: left; }
+@media (max-width: 991px) { .pf-v5-c-login { justify-content: center; } .pf-v5-c-login__container { padding: 28px 24px; } }

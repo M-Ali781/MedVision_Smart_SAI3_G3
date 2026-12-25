@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo_projet.png" alt="Logo MedVision Smart" width="460">
+
 # MedVision Smart
 
 **Plateforme microservices de segmentation comparative de lésions mammaires sur échographies BUSI (U-Net & U-Net++) avec revue experte humaine.**
